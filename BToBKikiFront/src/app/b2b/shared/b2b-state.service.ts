@@ -451,10 +451,10 @@ export class B2bStateService {
     if (typeof window !== 'undefined') {
       setInterval(() => {
         if ((typeof document === 'undefined' || document.visibilityState === 'visible')
-            && Date.now() - this.lastMutationAt > 10000) {
+            && Date.now() - this.lastMutationAt > 15000) {
           this.syncFromBackend();
         }
-      }, 8000);
+      }, 25000);
     }
   }
 

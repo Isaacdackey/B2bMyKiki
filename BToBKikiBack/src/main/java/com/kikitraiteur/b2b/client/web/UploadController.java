@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
@@ -35,6 +36,7 @@ public class UploadController {
     private String folder;
 
     @Operation(summary = "Uploader une image de plat", description = "Envoie un fichier image multipart vers Cloudinary et retourne son URL sécurisée.")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RESPONSABLE_SITE_KIKI')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<Map<String, String>> uploadImage(@RequestParam("file") MultipartFile file) {
         if (file.isEmpty()) {

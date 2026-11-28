@@ -179,6 +179,12 @@ public class PlanningService {
         return saved;
     }
 
+    public String entrepriseIdOfLigne(String ligneId) {
+        LigneMenuPlanifieEntity ligne = ligneRepository.findById(ligneId)
+                .orElseThrow(() -> new ResourceNotFoundException("Ligne de menu introuvable : " + ligneId));
+        return ligne.getMenuPlanifie() != null ? ligne.getMenuPlanifie().getEntrepriseId() : null;
+    }
+
     public void deleteLigne(String ligneId) {
         ligneRepository.deleteById(ligneId);
     }

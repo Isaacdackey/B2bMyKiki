@@ -1,11 +1,13 @@
 package com.kikitraiteur.b2b.client.web;
 
+import com.kikitraiteur.b2b.auth.security.AccessGuard;
 import com.kikitraiteur.b2b.commande.data.entity.CommandeSiteEntity;
 import com.kikitraiteur.b2b.commande.service.CommandeService;
 import com.kikitraiteur.b2b.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,30 +19,39 @@ import java.util.List;
 public class CommandeController {
 
     private final CommandeService commandeService;
+    private final AccessGuard guard;
 
-    @Operation(summary = "Lister les commandes d'une entreprise", description = "Retourne les commandes du site filtrées optionnellement par entreprise et par date.")
+    @Operation(summary = "Lister les commandes d'une entreprise", description = "Retourne les commandes de l'entreprise de l'utilisateur (le Super Admin peut cibler une entreprise ou toutes).")
     @GetMapping
     public ApiResponse<List<CommandeSiteEntity>> getAll(
             @RequestParam(required = false) String entrepriseId,
             @RequestParam(required = false) String date) {
-        return ApiResponse.ok(commandeService.findCommandes(entrepriseId, date));
+        return ApiResponse.ok(commandeService.findCommandes(guard.resolveEntrepriseId(entrepriseId), date));
     }
 
-    @Operation(summary = "Créer ou mettre à jour une commande", description = "Enregistre une commande (valide le cut-off et les catégories autorisées côté serveur).")
+    @Operation(summary = "Créer ou mettre à jour une commande", description = "Enregistre une commande dans l'entreprise de l'utilisateur (valide le cut-off et les catégories autorisées côté serveur).")
     @PostMapping
     public ApiResponse<CommandeSiteEntity> create(@RequestBody CommandeSiteEntity cmd) {
+        cmd.setEntrepriseId(guard.requireEntrepriseId(cmd.getEntrepriseId()));
+        // Le statut et les horodatages de retrait ne sont jamais fixés par le client.
+        cmd.setStatut(null);
+        cmd.setScanneAt(null);
+        cmd.setLivreAt(null);
         return ApiResponse.ok("Commande enregistrée", commandeService.createCommande(cmd));
     }
 
     @Operation(summary = "Scanner le QR Code d'une commande", description = "Passe le statut de la commande à SCANNE (À livrer au comptoir).")
     @PatchMapping("/{id}/scanner")
     public ApiResponse<CommandeSiteEntity> scanner(@PathVariable String id) {
+        guard.assertEntreprise(commandeService.findByIdOrCode(id).getEntrepriseId());
         return ApiResponse.ok("QR Cantine scanné", commandeService.scannerCommande(id));
     }
 
-    @Operation(summary = "Marquer une commande comme livrée", description = "Passe le statut de la commande de SCANNE à LIVRE.")
+    @Operation(summary = "Marquer une commande comme livrée", description = "Passe le statut de la commande de SCANNE à LIVRE (Responsable de site Kiki ou Super Admin).")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'RESPONSABLE_SITE_KIKI')")
     @PatchMapping("/{id}/livrer")
     public ApiResponse<CommandeSiteEntity> livrer(@PathVariable String id) {
+        guard.assertEntreprise(commandeService.findByIdOrCode(id).getEntrepriseId());
         return ApiResponse.ok("Commande marquée livrée", commandeService.marquerLivree(id));
     }
 }

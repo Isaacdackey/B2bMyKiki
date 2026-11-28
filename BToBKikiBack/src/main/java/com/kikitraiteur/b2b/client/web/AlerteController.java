@@ -1,5 +1,7 @@
 package com.kikitraiteur.b2b.client.web;
 
+import com.kikitraiteur.b2b.auth.entity.UserEntity;
+import com.kikitraiteur.b2b.auth.security.AccessGuard;
 import com.kikitraiteur.b2b.commande.data.entity.AlerteCommandeEntity;
 import com.kikitraiteur.b2b.commande.data.repository.AlerteCommandeRepository;
 import com.kikitraiteur.b2b.shared.exceptions.BusinessException;
@@ -27,6 +29,7 @@ public class AlerteController {
 
     private final AlerteCommandeRepository alerteRepository;
     private final EmailService emailService;
+    private final AccessGuard guard;
 
     @Value("${app.frontend.url:https://btob-kiki.vercel.app}")
     private String frontendUrl;
@@ -52,6 +55,8 @@ public class AlerteController {
         if (req.getDestinataires() == null || req.getDestinataires().isEmpty()) {
             throw new BusinessException("Veuillez sélectionner au moins un collaborateur à relancer.");
         }
+        String scopedEntrepriseId = guard.requireEntrepriseId(req.getEntrepriseId());
+        req.setEntrepriseId(scopedEntrepriseId);
         String msg = (req.getMessage() != null && !req.getMessage().isBlank())
                 ? req.getMessage().trim()
                 : "Bonjour, n'oubliez pas de passer votre commande de repas avant la clôture du service.";
@@ -99,11 +104,16 @@ public class AlerteController {
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String entrepriseId
     ) {
-        if (email != null && !email.isBlank()) {
+        UserEntity me = guard.currentUser();
+        if (guard.isSalarie(me)) {
+            return ApiResponse.ok(alerteRepository.findByEmployeEmailIgnoreCaseOrderByCreatedAtDesc(me.getEmail()));
+        }
+        String scopedEntId = guard.resolveEntrepriseId(entrepriseId);
+        if (email != null && !email.isBlank() && guard.isSuperAdmin(me)) {
             return ApiResponse.ok(alerteRepository.findByEmployeEmailIgnoreCaseOrderByCreatedAtDesc(email.trim()));
         }
-        if (entrepriseId != null && !entrepriseId.isBlank()) {
-            return ApiResponse.ok(alerteRepository.findByEntrepriseIdOrderByCreatedAtDesc(entrepriseId.trim()));
+        if (scopedEntId != null) {
+            return ApiResponse.ok(alerteRepository.findByEntrepriseIdOrderByCreatedAtDesc(scopedEntId));
         }
         return ApiResponse.ok(alerteRepository.findAll());
     }
@@ -112,6 +122,7 @@ public class AlerteController {
     public ApiResponse<AlerteCommandeEntity> marquerLue(@PathVariable String id) {
         AlerteCommandeEntity alerte = alerteRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Alerte introuvable : " + id));
+        guard.assertEntreprise(alerte.getEntrepriseId());
         alerte.setLu(true);
         return ApiResponse.ok(alerteRepository.save(alerte));
     }

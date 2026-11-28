@@ -178,10 +178,19 @@ public class CommandeService {
         }
     }
 
-    public CommandeSiteEntity scannerCommande(String id) {
-        CommandeSiteEntity cmd = commandeRepository.findById(id)
+    public CommandeSiteEntity findByIdOrCode(String id) {
+        return commandeRepository.findById(id)
                 .or(() -> commandeRepository.findByCodeCommande(id))
                 .orElseThrow(() -> new ResourceNotFoundException("Commande introuvable : " + id));
+    }
+
+    public ReclamationCutOffEntity findReclamationById(String id) {
+        return reclamationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Réclamation introuvable : " + id));
+    }
+
+    public CommandeSiteEntity scannerCommande(String id) {
+        CommandeSiteEntity cmd = findByIdOrCode(id);
         cmd.setStatut("SCANNE");
         cmd.setScanneAt(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
         return commandeRepository.save(cmd);

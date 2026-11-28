@@ -225,10 +225,13 @@ public class AuthService {
     }
 
     private AuthResponse buildAuthResponse(UserEntity user) {
-        String token = jwtTokenService.generateToken(
-                user.getEmail(),
-                Map.of("role", user.getRole().name(), "userId", user.getId())
-        );
+        java.util.Map<String, Object> claims = new java.util.HashMap<>();
+        claims.put("role", user.getRole().name());
+        claims.put("userId", user.getId());
+        if (user.getEntrepriseId() != null && !user.getEntrepriseId().isBlank()) {
+            claims.put("entrepriseId", user.getEntrepriseId());
+        }
+        String token = jwtTokenService.generateToken(user.getEmail(), claims);
 
         return AuthResponse.builder()
                 .token(token)

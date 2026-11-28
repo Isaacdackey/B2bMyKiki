@@ -1,5 +1,7 @@
 package com.kikitraiteur.b2b.paiement.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kikitraiteur.b2b.paiement.entity.PaiementWaveEntity;
 import com.kikitraiteur.b2b.paiement.repository.PaiementWaveRepository;
 import com.kikitraiteur.b2b.shared.exceptions.BusinessException;
@@ -8,10 +10,16 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
 
@@ -131,34 +139,81 @@ public class WavePaymentService {
                 .build());
     }
 
+    public PaiementWaveEntity findById(String id) {
+        return paiementRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Paiement introuvable : " + id));
+    }
+
     public PaiementWaveEntity confirmerSimulation(String paiementId) {
         if (!"SIMULATION".equals(getMode())) {
             throw new BusinessException("Confirmation simulée désactivée en mode LIVE.");
         }
-        PaiementWaveEntity p = paiementRepository.findById(paiementId)
-                .orElseThrow(() -> new ResourceNotFoundException("Paiement introuvable : " + paiementId));
+        PaiementWaveEntity p = findById(paiementId);
         p.setStatut("PAYEE");
         p.setPaidAt(LocalDateTime.now());
         return paiementRepository.save(p);
     }
 
-    public void traiterWebhook(String signatureHeader, Map<String, Object> payload) {
-        if ("LIVE".equals(getMode()) && waveWebhookSecret != null && !waveWebhookSecret.isBlank()) {
-            if (signatureHeader == null || signatureHeader.isBlank()) {
-                throw new BusinessException("Signature Wave manquante.");
+    public void traiterWebhook(String signatureHeader, String authorizationHeader, String rawBody) {
+        if ("LIVE".equals(getMode())) {
+            if (waveWebhookSecret == null || waveWebhookSecret.isBlank()) {
+                throw new BusinessException("WAVE_WEBHOOK_SECRET non configuré en mode LIVE.");
+            }
+            if (!verifierSignatureWave(signatureHeader, authorizationHeader, rawBody, waveWebhookSecret.trim())) {
+                throw new AccessDeniedException("Signature webhook Wave invalide ou manquante.");
             }
         }
-        Object dataObj = payload.get("data");
-        if (dataObj instanceof Map<?, ?> dataMap) {
-            Object sessionObj = dataMap.get("id");
-            if (sessionObj != null) {
-                paiementRepository.findByWaveSessionId(String.valueOf(sessionObj)).ifPresent(p -> {
+        if (rawBody == null || rawBody.isBlank()) {
+            return;
+        }
+        try {
+            JsonNode root = new ObjectMapper().readTree(rawBody);
+            JsonNode idNode = root.path("data").path("id");
+            if (!idNode.isMissingNode() && !idNode.isNull()) {
+                String sessionId = idNode.asText();
+                paiementRepository.findByWaveSessionId(sessionId).ifPresent(p -> {
                     p.setStatut("PAYEE");
                     p.setPaidAt(LocalDateTime.now());
                     paiementRepository.save(p);
                     log.info("Paiement Wave {} confirmé via webhook.", p.getId());
                 });
             }
+        } catch (Exception e) {
+            throw new BusinessException("Payload webhook Wave invalide.");
+        }
+    }
+
+    private boolean verifierSignatureWave(String signatureHeader, String authorizationHeader, String rawBody, String secret) {
+        if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
+            String token = authorizationHeader.substring(7).trim();
+            if (MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8), secret.getBytes(StandardCharsets.UTF_8))) {
+                return true;
+            }
+        }
+        if (signatureHeader == null || signatureHeader.isBlank() || rawBody == null) {
+            return false;
+        }
+        // Format Wave-Signature : "t=<timestamp>,v1=<hmac_hex>" ou signature hex directe
+        String timestamp = "";
+        String providedHmac = signatureHeader.trim();
+        for (String part : signatureHeader.split(",")) {
+            String[] kv = part.trim().split("=", 2);
+            if (kv.length == 2) {
+                if ("t".equalsIgnoreCase(kv[0].trim())) timestamp = kv[1].trim();
+                if ("v1".equalsIgnoreCase(kv[0].trim())) providedHmac = kv[1].trim();
+            }
+        }
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            String payloadToSign = timestamp.isEmpty() ? rawBody : (timestamp + rawBody);
+            String expectedHex = HexFormat.of().formatHex(mac.doFinal(payloadToSign.getBytes(StandardCharsets.UTF_8)));
+            return MessageDigest.isEqual(
+                    expectedHex.toLowerCase().getBytes(StandardCharsets.UTF_8),
+                    providedHmac.toLowerCase().getBytes(StandardCharsets.UTF_8)
+            );
+        } catch (Exception e) {
+            return false;
         }
     }
 }

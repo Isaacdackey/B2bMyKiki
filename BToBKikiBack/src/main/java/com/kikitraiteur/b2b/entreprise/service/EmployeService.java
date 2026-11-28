@@ -35,6 +35,11 @@ public class EmployeService {
         return employeRepository.findAll();
     }
 
+    public EmployeEntity findById(String id) {
+        return employeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Employé introuvable : " + id));
+    }
+
     private static final String REGEX_TEL_SN = "^(?:\\+221|00221)?[\\s.-]?(?:7[05678]|3[03])(?:[\\s.-]?\\d){7}$";
     private static final String REGEX_EMAIL = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$";
     private static final String REGEX_MATRICULE = "^[A-Z0-9-]{3,20}$";

@@ -17,9 +17,20 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class FacturationService {
 
+    private static final String ENTREPRISE_INCONNUE = "INCONNUE";
+
     private final FacturationJournaliereRepository facturationRepository;
     private final CommandeSiteRepository commandeRepository;
 
+    private static String entrepriseKey(String entrepriseId) {
+        return entrepriseId != null && !entrepriseId.isBlank() ? entrepriseId : ENTREPRISE_INCONNUE;
+    }
+
+    /**
+     * Source de vérité : les commandes. Une ligne de facturation d'un jour qui possède des commandes est
+     * toujours recalculée à partir d'elles (jamais fusionnée avec un montant stocké). Les lignes stockées
+     * sans aucune commande correspondante sont conservées telles quelles (historique).
+     */
     public List<FacturationJournaliereEntity> findByEntreprise(String entrepriseId) {
         boolean allEnt = (entrepriseId == null || entrepriseId.isBlank() || "ALL".equalsIgnoreCase(entrepriseId));
         List<FacturationJournaliereEntity> stored = allEnt
@@ -31,15 +42,13 @@ public class FacturationService {
 
         Map<String, FacturationJournaliereEntity> byDateAndEnt = new LinkedHashMap<>();
         for (FacturationJournaliereEntity f : stored) {
-            String key = (f.getEntrepriseId() != null ? f.getEntrepriseId() : "ent-001") + "|" + f.getDate();
-            byDateAndEnt.put(key, f);
+            byDateAndEnt.put(entrepriseKey(f.getEntrepriseId()) + "|" + f.getDate(), f);
         }
 
         Map<String, List<CommandeSiteEntity>> grouped = new LinkedHashMap<>();
         for (CommandeSiteEntity c : commandes) {
             if (c.getDate() == null || c.getDate().isBlank()) continue;
-            String entKey = c.getEntrepriseId() != null ? c.getEntrepriseId() : "ent-001";
-            String key = entKey + "|" + c.getDate();
+            String key = entrepriseKey(c.getEntrepriseId()) + "|" + c.getDate();
             grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(c);
         }
 
@@ -55,26 +64,28 @@ public class FacturationService {
             int partEmp = cmds.stream().mapToInt(c -> c.getPartEmploye() != null ? c.getPartEmploye() : 0).sum();
 
             FacturationJournaliereEntity existing = byDateAndEnt.get(key);
-            if (existing != null) {
-                existing.setNbPlatsLivres(Math.max(existing.getNbPlatsLivres() != null ? existing.getNbPlatsLivres() : 0, nbLivres > 0 ? nbLivres : nbTotal));
-                existing.setNbPresents(Math.max(existing.getNbPresents() != null ? existing.getNbPresents() : 0, nbTotal));
-                existing.setMontantTotal(Math.max(existing.getMontantTotal() != null ? existing.getMontantTotal() : 0, montantTotal));
-                existing.setMontantPartEntreprise(Math.max(existing.getMontantPartEntreprise() != null ? existing.getMontantPartEntreprise() : 0, partEnt));
-                existing.setMontantPartEmploye(Math.max(existing.getMontantPartEmploye() != null ? existing.getMontantPartEmploye() : 0, partEmp));
-            } else {
-                byDateAndEnt.put(key, FacturationJournaliereEntity.builder()
-                        .id("fact-" + sample.getEntrepriseId() + "-" + sample.getDate())
-                        .entrepriseId(sample.getEntrepriseId() != null ? sample.getEntrepriseId() : "ent-001")
-                        .date(sample.getDate())
-                        .dateAffichee(sample.getDate())
-                        .nbPlatsLivres(nbLivres > 0 ? nbLivres : nbTotal)
-                        .nbPresents(nbTotal)
-                        .montantTotal(montantTotal)
-                        .montantPartEntreprise(partEnt)
-                        .montantPartEmploye(partEmp)
-                        .statut(nbLivres == nbTotal && nbTotal > 0 ? "VALIDE" : "EN_COURS")
-                        .build());
-            }
+            String statutCalcule = nbLivres == nbTotal && nbTotal > 0 ? "VALIDE" : "EN_COURS";
+            // Un statut explicite "FACTURE" posé en base est conservé, sinon le statut est calculé.
+            String statut = existing != null && "FACTURE".equalsIgnoreCase(existing.getStatut())
+                    ? existing.getStatut()
+                    : statutCalcule;
+
+            byDateAndEnt.put(key, FacturationJournaliereEntity.builder()
+                    .id(existing != null && existing.getId() != null
+                            ? existing.getId()
+                            : "fact-" + entrepriseKey(sample.getEntrepriseId()) + "-" + sample.getDate())
+                    .entrepriseId(sample.getEntrepriseId())
+                    .date(sample.getDate())
+                    .dateAffichee(existing != null && existing.getDateAffichee() != null
+                            ? existing.getDateAffichee()
+                            : sample.getDate())
+                    .nbPlatsLivres(nbLivres > 0 ? nbLivres : nbTotal)
+                    .nbPresents(nbTotal)
+                    .montantTotal(montantTotal)
+                    .montantPartEntreprise(partEnt)
+                    .montantPartEmploye(partEmp)
+                    .statut(statut)
+                    .build());
         }
 
         return byDateAndEnt.values().stream()
@@ -84,9 +95,8 @@ public class FacturationService {
 
     public List<CommandeSiteEntity> findDetailsJour(String entrepriseId, String date) {
         boolean allEnt = (entrepriseId == null || entrepriseId.isBlank() || "ALL".equalsIgnoreCase(entrepriseId));
-        List<CommandeSiteEntity> list = allEnt
+        return allEnt
                 ? commandeRepository.findAll().stream().filter(c -> date.equals(c.getDate())).toList()
                 : commandeRepository.findByEntrepriseIdAndDate(entrepriseId, date);
-        return list;
     }
 }

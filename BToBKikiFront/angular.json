@@ -37,6 +37,9 @@
             ],
             "polyfills": [
               "zone.js"
+            ],
+            "allowedCommonJsDependencies": [
+              "jsqr"
             ]
           },
           "configurations": {

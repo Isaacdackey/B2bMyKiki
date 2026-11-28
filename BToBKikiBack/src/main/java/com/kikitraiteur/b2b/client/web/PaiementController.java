@@ -1,5 +1,6 @@
 package com.kikitraiteur.b2b.client.web;
 
+import com.kikitraiteur.b2b.auth.security.AccessGuard;
 import com.kikitraiteur.b2b.paiement.entity.PaiementWaveEntity;
 import com.kikitraiteur.b2b.paiement.service.WavePaymentService;
 import com.kikitraiteur.b2b.shared.response.ApiResponse;
@@ -18,6 +19,7 @@ import java.util.Map;
 public class PaiementController {
 
     private final WavePaymentService wavePaymentService;
+    private final AccessGuard guard;
 
     @Data
     public static class WaveCheckoutRequest {
@@ -39,9 +41,10 @@ public class PaiementController {
     @Operation(summary = "Initier un paiement Wave", description = "Crée une session de paiement Wave pour le reste à charge employé (ou marque PAYEE si 0 FCFA).")
     @PostMapping("/checkout")
     public ApiResponse<PaiementWaveEntity> initierCheckout(@RequestBody WaveCheckoutRequest req) {
+        String entrepriseId = guard.requireEntrepriseId(req.getEntrepriseId());
         PaiementWaveEntity p = wavePaymentService.initierCheckout(
                 req.getCommandeId(),
-                req.getEntrepriseId(),
+                entrepriseId,
                 req.getEmployeMatricule(),
                 req.getEmployeNom(),
                 req.getMontantTotal(),
@@ -51,19 +54,21 @@ public class PaiementController {
         return ApiResponse.ok("Session de paiement Wave initialisée (" + p.getMode() + ")", p);
     }
 
-    @Operation(summary = "Confirmer un paiement simulé", description = "Valide manuellement un paiement initié en mode SIMULATION (standby).")
+    @Operation(summary = "Confirmer un paiement simulé", description = "Valide manuellement un paiement initié en mode SIMULATION (standby). Désactivé en mode LIVE.")
     @PostMapping("/{id}/simulate-confirm")
     public ApiResponse<PaiementWaveEntity> confirmerSimulation(@PathVariable String id) {
+        guard.assertEntreprise(wavePaymentService.findById(id).getEntrepriseId());
         return ApiResponse.ok("Paiement simulé confirmé", wavePaymentService.confirmerSimulation(id));
     }
 
-    @Operation(summary = "Webhook Wave Business", description = "Endpoint public recevant les callbacks de confirmation de paiement Wave.")
+    @Operation(summary = "Webhook Wave Business", description = "Endpoint public recevant les callbacks de confirmation de paiement Wave. La signature (ou le secret partagé) est obligatoire en mode LIVE.")
     @PostMapping("/webhook")
     public ApiResponse<Void> webhook(
             @RequestHeader(value = "Wave-Signature", required = false) String signature,
-            @RequestBody Map<String, Object> payload
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestBody String rawBody
     ) {
-        wavePaymentService.traiterWebhook(signature, payload);
+        wavePaymentService.traiterWebhook(signature, authorization, rawBody);
         return ApiResponse.ok("Webhook traité", null);
     }
 }

@@ -3,6 +3,7 @@ package com.kikitraiteur.b2b.auth.jwt;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -14,11 +15,22 @@ import java.util.Map;
 @Service
 public class JwtTokenService {
 
-    @Value("${app.jwt.secret:KikiTraiteurB2BSecretKeyForJwtTokenGeneration2026UltraSecure}")
+    private static final int MIN_SECRET_BYTES = 32;
+
+    /** Aucun secret par défaut : APP_JWT_SECRET est obligatoire (32 caractères minimum). */
+    @Value("${app.jwt.secret}")
     private String secret;
 
     @Value("${app.jwt.expiration-ms:86400000}")
     private long expirationMs;
+
+    @PostConstruct
+    public void validateSecret() {
+        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException(
+                    "APP_JWT_SECRET est manquant ou trop court (" + MIN_SECRET_BYTES + " caractères minimum).");
+        }
+    }
 
     private SecretKey getSigningKey() {
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
