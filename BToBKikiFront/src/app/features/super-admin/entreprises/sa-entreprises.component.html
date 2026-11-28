@@ -41,8 +41,8 @@
                 </div>
               </div>
 
-              <!-- BARRE DES 5 ONGLETS DE GESTION -->
-              <div style="display: flex; gap: 0.5rem; margin-top: 1.25rem; border-top: 1px solid #F0EAE1; padding-top: 1rem; overflow-x: auto;">
+              <!-- BARRE DES 5 ONGLETS DE GESTION (sans barre de scroll visible) -->
+              <div class="kiki-scroll-row sa-tabs-scroll-row" style="display: flex; gap: 0.5rem; margin-top: 1.25rem; border-top: 1px solid #F0EAE1; padding-top: 1rem; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;">
                 <button 
                   type="button" 
                   (click)="gererActiveTab.set('INFOS')"
