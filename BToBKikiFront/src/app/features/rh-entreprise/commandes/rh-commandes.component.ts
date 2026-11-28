@@ -48,7 +48,14 @@ export class RhCommandesComponent {
   factureDateDebut = signal<string>(this.todayIso.slice(0, 8) + '01');
   factureDateFin = signal<string>(this.todayIso);
 
-  // Modal nouvel employé & modal détails employé
+  // Modal nouvel employé & modal détails commande
+  commandeSelectionnee = signal<any | null>(null);
+
+  getPlatsListeCommande(platNom?: string): string[] {
+    if (!platNom) return [];
+    return platNom.split('+').map(s => s.trim()).filter(Boolean);
+  }
+
   siteActif = computed(() => {
     return this.b2b.currentEntreprise().sites.find(s => s.id === this.selectedSiteId()) || this.b2b.currentEntreprise().sites[0];
   });

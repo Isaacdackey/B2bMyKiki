@@ -8,9 +8,9 @@
       <div style="width: 100%;">
         
         <!-- EN-TÊTE DE PILOTAGE : SÉLECTEUR DE SITE & PÉRIODE -->
-        <div style="background: #FFFFFF; border: 1.5px solid #EDE7DC; border-radius: 20px; padding: 1.25rem; margin-bottom: 1.5rem; box-shadow: 0 4px 20px rgba(114, 21, 19, 0.04); width: 100%; box-sizing: border-box;">
+        <div style="background: #FFFFFF; border: 1.5px solid #EDE7DC; border-radius: 20px; padding: 1.25rem; margin-bottom: 0.85rem; box-shadow: 0 4px 20px rgba(114, 21, 19, 0.04); width: 100%; box-sizing: border-box;">
           
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; width: 100%;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; width: 100%;">
             <div>
               <span style="font-size: 0.72rem; color: #721513; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(114, 21, 19, 0.08); padding: 0.25rem 0.65rem; border-radius: 9999px; display: inline-flex; align-items: center; gap: 0.4rem;">
                 <i class="fa-solid fa-list-check"></i> COMMANDES & REPAS • {{ b2b.currentEntreprise().nom }}
@@ -20,11 +20,7 @@
               </h2>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; max-width: 100%; min-width: 0; flex: 1 1 auto; justify-content: flex-end;">
-              <button type="button" (click)="ouvrirModalCommandeGroupee()"
-                style="background: #721513; color: #FFFFFF; border: none; border-radius: 9999px; padding: 0.55rem 1.05rem; font-size: 0.8rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap;">
-                <i class="fa-solid fa-people-group"></i> Commande groupée
-              </button>
+            <div style="display: flex; align-items: center; max-width: 100%; min-width: 0; margin-left: auto;">
               <app-b2b-period-filter
                 style="max-width: 100%; min-width: 0;"
                 defaultPeriode="JOUR"
@@ -34,6 +30,14 @@
             </div>
           </div>
 
+        </div>
+
+        <!-- BOUTON COMMANDE GROUPÉE ENTRE LA CARTE D'EN-TÊTE ET LA TABLE (À DROITE SUR SA PROPRE LIGNE) -->
+        <div style="display: flex; justify-content: flex-end; width: 100%; margin-bottom: 1rem;">
+          <button type="button" (click)="ouvrirModalCommandeGroupee()"
+            style="background: #721513; color: #FFFFFF; border: none; border-radius: 9999px; padding: 0.58rem 1.15rem; font-size: 0.82rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(114, 21, 19, 0.18);">
+            <i class="fa-solid fa-people-group"></i> Commande groupée
+          </button>
         </div>
 
         <!-- TABLEAU DU DÉTAIL DES COMMANDES DU JOUR / PÉRIODE (SELON ÉTAPE 4) -->
@@ -61,15 +65,15 @@
                 <tr>
                   <th>Date</th>
                   <th>Matricule</th>
-                  <th>Nom & Prénom</th>
-                  <th>Plat(s)</th>
+                  <th>Nom &amp; Prénom</th>
                   <th>Prise en charge</th>
                   <th style="text-align: center;">Statut</th>
+                  <th style="text-align: right;">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 @for (c of paginatedCommandesSite(); track c.id) {
-                  <tr>
+                  <tr (click)="commandeSelectionnee.set(c)" style="cursor: pointer;" title="Cliquer pour voir le détail des plats">
                     <td data-label="Date">
                       <div>
                         <div style="font-weight: 800; color: #332724;">{{ c.date }}</div>
@@ -79,16 +83,10 @@
                     <td data-label="Matricule">
                       <code style="font-size: 0.75rem; color: #721513; font-weight: 800; background: #FAF5EA; padding: 0.2rem 0.5rem; border-radius: 4px; white-space: nowrap;">{{ c.matricule }}</code>
                     </td>
-                    <td data-label="Nom & Prénom">
+                    <td data-label="Nom &amp; Prénom">
                       <div>
                         <div style="font-weight: 700; color: #332724;">{{ c.employeNom }}</div>
                         <div style="font-size: 0.72rem; color: #6E5A56;">{{ c.codeCommande }}</div>
-                      </div>
-                    </td>
-                    <td data-label="Plat(s)">
-                      <div>
-                        <div style="font-weight: 700; color: #721513;">{{ c.platNom }}</div>
-                        <span style="font-size: 0.68rem; font-weight: 800; color: #606C38; background: rgba(96, 108, 56, 0.1); padding: 0.15rem 0.45rem; border-radius: 4px;">{{ c.categorie }}</span>
                       </div>
                     </td>
                     <td data-label="Prise en charge">
@@ -108,7 +106,7 @@
                           <i class="fa-solid fa-circle-check"></i> Livré
                         </span>
                       } @else if (c.statut === 'SCANNE') {
-                        <span style="background: rgba(192, 86, 33, 0.12); color: #C05621; border: 1px solid rgba(192, 86, 33, 0.3); padding: 0.35rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
+                        <span style="background: rgba(192, 86, 33, 0.12); color: #C05621; border: 1px solid rgba(192, 86, 33, 0.3); padding: 0.35rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 800; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">
                           <i class="fa-solid fa-qrcode"></i> Scanné
                         </span>
                       } @else {
@@ -116,6 +114,14 @@
                           <i class="fa-solid fa-hourglass-half"></i> En cours
                         </span>
                       }
+                    </td>
+                    <td data-label="Actions" style="text-align: right;">
+                      <button
+                        type="button"
+                        (click)="$event.stopPropagation(); commandeSelectionnee.set(c)"
+                        style="background: #FAF8F4; border: 1.5px solid #EDE7DC; color: #721513; padding: 0.35rem 0.85rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">
+                        <i class="fa-regular fa-eye"></i> Détails
+                      </button>
                     </td>
                   </tr>
                 }
@@ -162,6 +168,67 @@
 
       </div>
   </main>
+
+  @if (commandeSelectionnee(); as cmdDetail) {
+    <div (click)="commandeSelectionnee.set(null)"
+      style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 1rem;">
+      <div (click)="$event.stopPropagation()" class="kiki-no-scrollbar"
+        style="background: #FFFFFF; border-radius: 20px; width: 100%; max-width: 520px; padding: 1.5rem; box-shadow: 0 24px 60px rgba(0,0,0,0.25); box-sizing: border-box;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.1rem;">
+          <div>
+            <code style="color: #721513; font-weight: 800; background: #FAF5EA; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.76rem;">
+              {{ cmdDetail.codeCommande }}
+            </code>
+            <h3 style="margin: 0.35rem 0 0; font-size: 1.2rem; font-weight: 900; color: #721513;">
+              {{ cmdDetail.employeNom }}
+            </h3>
+            <div style="font-size: 0.76rem; color: #6E5A56; margin-top: 0.15rem;">
+              Matricule : <strong>{{ cmdDetail.matricule }}</strong> • {{ cmdDetail.date }} à {{ cmdDetail.heure }}
+            </div>
+          </div>
+          <button type="button" (click)="commandeSelectionnee.set(null)" style="background: none; border: none; font-size: 1.2rem; color: #6E5A56; cursor: pointer;">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div style="background: #FAF8F4; border: 1.5px solid #EDE7DC; border-radius: 14px; padding: 1rem; margin-bottom: 1rem;">
+          <div style="font-size: 0.72rem; font-weight: 800; color: #721513; text-transform: uppercase; margin-bottom: 0.5rem;">
+            <i class="fa-solid fa-utensils"></i> Plat(s) Commandé(s) ({{ cmdDetail.categorie }})
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+            @for (platItem of getPlatsListeCommande(cmdDetail.platNom); track $index) {
+              <div style="background: #FFFFFF; border: 1px solid #EDE7DC; border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 0.85rem; font-weight: 700; color: #2C1810; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fa-solid fa-circle-check" style="color: #606C38; font-size: 0.8rem;"></i>
+                <span>{{ platItem }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; background: #FAF5EA; border: 1px solid #E2D5BE; border-radius: 12px; padding: 0.85rem; margin-bottom: 1.25rem; font-size: 0.78rem;">
+          <div>
+            <div style="color: #6E5A56; font-size: 0.68rem; font-weight: 700; text-transform: uppercase;">Montant Total</div>
+            <div style="font-weight: 800; color: #2C1810; margin-top: 0.15rem;">{{ cmdDetail.montantTotal | number }} FCFA</div>
+          </div>
+          <div>
+            <div style="color: #6E5A56; font-size: 0.68rem; font-weight: 700; text-transform: uppercase;">Part Entreprise</div>
+            <div style="font-weight: 900; color: #721513; margin-top: 0.15rem;">{{ cmdDetail.partEntreprise | number }} FCFA</div>
+          </div>
+          <div>
+            <div style="color: #6E5A56; font-size: 0.68rem; font-weight: 700; text-transform: uppercase;">Reste Salarié</div>
+            <div style="font-weight: 800; color: #606C38; margin-top: 0.15rem;">{{ cmdDetail.partEmploye | number }} FCFA</div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end;">
+          <button type="button" (click)="commandeSelectionnee.set(null)"
+            style="background: #721513; color: #FFFFFF; border: none; border-radius: 9999px; padding: 0.6rem 1.4rem; font-size: 0.84rem; font-weight: 800; cursor: pointer;">
+            Fermer
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 
   @if (showModalCommandeGroupee()) {
     <div (click)="showModalCommandeGroupee.set(false)"

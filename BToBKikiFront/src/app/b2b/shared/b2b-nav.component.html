@@ -303,9 +303,9 @@
         title="Gestion des Réclamations (Cut-Off)">
         <div class="b2b-link-icon-wrap" style="position: relative;">
           <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-          @if (b2b.listeReclamations().length > 0) {
+          @if (reclamationsEnAttenteSiteCount() > 0) {
             <span style="position: absolute; top: -4px; right: -4px; background: #E51D24; color: #FFF; font-size: 0.6rem; font-weight: 900; width: 14px; height: 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-              {{ b2b.listeReclamations().length }}
+              {{ reclamationsEnAttenteSiteCount() }}
             </span>
           }
         </div>

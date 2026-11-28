@@ -79,64 +79,70 @@
             <table class="cuisine-table">
               <thead>
                 <tr>
-                  <th>Heure</th>
-                  <th>Matricule</th>
-                  <th>Salarié</th>
-                  <th>Plat Commandé</th>
-                  <th style="text-align: center;">Statut</th>
-                  <th style="text-align: center;">Action Responsable</th>
+                  <th style="white-space: nowrap;">Heure</th>
+                  <th style="white-space: nowrap;">Matricule</th>
+                  <th style="white-space: nowrap;">Salarié</th>
+                  <th style="text-align: center; white-space: nowrap;">Statut</th>
+                  <th style="text-align: center; white-space: nowrap;">Action Responsable</th>
+                  <th style="text-align: right; white-space: nowrap;">Détails</th>
                 </tr>
               </thead>
               <tbody>
                 @for (cmd of commandesSitePaginees(); track cmd.id) {
-                  <tr>
-                    <td data-label="Heure" style="font-weight: 700; color: #6E5A56;">
-                      {{ cmd.heure }}
+                  <tr (click)="commandeSelectionnee.set(cmd)" style="cursor: pointer;" title="Cliquer pour voir le détail des plats commandés">
+                    <td data-label="Heure" style="font-weight: 700; color: #6E5A56; white-space: nowrap;">
+                      <i class="fa-regular fa-clock" style="margin-right: 0.25rem; color: #721513;"></i>{{ cmd.heure }}
                     </td>
-                    <td data-label="Matricule">
-                      <span style="font-family: monospace; font-size: 0.78rem; font-weight: 800; color: #721513; background: #FAF5EA; padding: 0.2rem 0.5rem; border-radius: 6px;">
+                    <td data-label="Matricule" style="white-space: nowrap;">
+                      <span style="font-family: monospace; font-size: 0.78rem; font-weight: 800; color: #721513; background: #FAF5EA; border: 1px solid #E2D5BE; padding: 0.22rem 0.55rem; border-radius: 6px; white-space: nowrap; display: inline-block;">
                         {{ cmd.matricule }}
                       </span>
                     </td>
-                    <td data-label="Salarié">
-                      <strong style="color: #332724;">{{ cmd.employeNom }}</strong>
+                    <td data-label="Salarié" style="white-space: nowrap;">
+                      <strong style="color: #332724; font-size: 0.88rem;">{{ cmd.employeNom }}</strong>
+                      <div style="font-size: 0.72rem; color: #6E5A56; font-family: monospace;">{{ cmd.codeCommande }}</div>
                     </td>
-                    <td data-label="Plat Commandé" style="color: #332724;">
-                      {{ cmd.platNom }}
-                    </td>
-                    <td data-label="Statut" style="text-align: center;">
+                    <td data-label="Statut" style="text-align: center; white-space: nowrap;">
                       @if (cmd.statut === 'LIVRE') {
-                        <span style="background: rgba(96, 108, 56, 0.15); color: #606C38; font-size: 0.75rem; font-weight: 800; padding: 0.25rem 0.75rem; border-radius: 9999px; border: 1px solid #606C38; display: inline-flex; align-items: center; gap: 0.35rem;">
-                          <i class="fa-solid fa-check-double"></i> Livré ({{ cmd.livreAt || '12h14' }})
+                        <span style="background: rgba(96, 108, 56, 0.14); color: #606C38; font-size: 0.74rem; font-weight: 800; padding: 0.32rem 0.78rem; border-radius: 9999px; border: 1px solid rgba(96, 108, 56, 0.35); display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
+                          <i class="fa-solid fa-circle-check"></i> Livré ({{ cmd.livreAt || '12h14' }})
                         </span>
                       } @else if (cmd.statut === 'SCANNE') {
-                        <span style="background: #DBEAFE; color: #1D4ED8; font-size: 0.75rem; font-weight: 800; padding: 0.25rem 0.75rem; border-radius: 9999px; border: 1px solid #93C5FD; display: inline-flex; align-items: center; gap: 0.35rem;">
+                        <span style="background: rgba(192, 86, 33, 0.12); color: #C05621; font-size: 0.74rem; font-weight: 800; padding: 0.32rem 0.78rem; border-radius: 9999px; border: 1px solid rgba(192, 86, 33, 0.3); display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
                           <i class="fa-solid fa-qrcode"></i> Scanné ({{ cmd.scanneAt || '12h20' }})
                         </span>
                       } @else {
-                        <span style="background: #FEF3C7; color: #B45309; font-size: 0.75rem; font-weight: 800; padding: 0.25rem 0.75rem; border-radius: 9999px; border: 1px solid #FCD34D; display: inline-flex; align-items: center; gap: 0.35rem;">
-                          <i class="fa-regular fa-clock"></i> En cours
+                        <span style="background: rgba(114, 21, 19, 0.1); color: #721513; font-size: 0.74rem; font-weight: 800; padding: 0.32rem 0.78rem; border-radius: 9999px; border: 1px solid rgba(114, 21, 19, 0.25); display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
+                          <i class="fa-solid fa-hourglass-half"></i> En cours
                         </span>
                       }
                     </td>
-                    <td data-label="Action Responsable" style="text-align: center;">
+                    <td data-label="Action Responsable" style="text-align: center; white-space: nowrap;">
                       @if (cmd.statut === 'EN_COURS') {
-                        <span style="background: rgba(51, 39, 36, 0.07); color: #6E5A56; border: 1px solid #EDE7DC; border-radius: 9999px; padding: 0.3rem 0.72rem; font-size: 0.72rem; font-weight: 800; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">
-                          <i class="fa-solid fa-clock"></i> En attente de scan
+                        <span style="background: rgba(51, 39, 36, 0.07); color: #6E5A56; border: 1px solid #EDE7DC; border-radius: 9999px; padding: 0.32rem 0.75rem; font-size: 0.72rem; font-weight: 800; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">
+                          <i class="fa-regular fa-clock"></i> En attente de scan
                         </span>
                       } @else if (cmd.statut === 'SCANNE') {
                         <!-- Bouton autorisant le Responsable à marquer livré -->
                         <button 
                           type="button" 
-                          (click)="marquerLivre(cmd.id)"
-                          style="min-height: 0; background: #606C38; color: #FFFFFF; border: none; border-radius: 8px; padding: 0.38rem 0.85rem; font-size: 0.74rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; box-shadow: 0 2px 8px rgba(96, 108, 56, 0.25);">
+                          (click)="$event.stopPropagation(); marquerLivre(cmd.id)"
+                          style="min-height: 0; background: #606C38; color: #FFFFFF; border: none; border-radius: 9999px; padding: 0.38rem 0.9rem; font-size: 0.74rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; box-shadow: 0 2px 8px rgba(96, 108, 56, 0.25);">
                           <i class="fa-solid fa-check"></i> Marquer Livré
                         </button>
                       } @else {
-                        <span style="font-size: 0.78rem; color: #606C38; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
-                          <i class="fa-solid fa-circle-check"></i> Remis
+                        <span style="font-size: 0.76rem; color: #606C38; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
+                          <i class="fa-solid fa-check-double"></i> Remis
                         </span>
                       }
+                    </td>
+                    <td data-label="Détails" style="text-align: right; white-space: nowrap;">
+                      <button
+                        type="button"
+                        (click)="$event.stopPropagation(); commandeSelectionnee.set(cmd)"
+                        style="min-height: 0; background: #FAF8F4; border: 1.5px solid #EDE7DC; color: #721513; padding: 0.35rem 0.85rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">
+                        <i class="fa-regular fa-eye"></i> Détails
+                      </button>
                     </td>
                   </tr>
                 }
@@ -182,9 +188,61 @@
           </div>
         </div>
 
-        <!-- MODALE DÉTAIL NOMINATIF D'UNE JOURNÉE DE FACTURATION -->
+        <!-- MODALE DÉTAIL D'UNE COMMANDE -->
                 </div>
   </main>
+
+  @if (commandeSelectionnee(); as cmdDetail) {
+    <div (click)="commandeSelectionnee.set(null)"
+      style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 1rem;">
+      <div (click)="$event.stopPropagation()" class="kiki-no-scrollbar"
+        style="background: #FFFFFF; border-radius: 20px; width: 100%; max-width: 520px; padding: 1.5rem; box-shadow: 0 24px 60px rgba(0,0,0,0.25); box-sizing: border-box;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.1rem;">
+          <div>
+            <code style="color: #721513; font-weight: 800; background: #FAF5EA; border: 1px solid #E2D5BE; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.76rem;">
+              {{ cmdDetail.codeCommande }}
+            </code>
+            <h3 style="margin: 0.35rem 0 0; font-size: 1.2rem; font-weight: 900; color: #721513;">
+              {{ cmdDetail.employeNom }}
+            </h3>
+            <div style="font-size: 0.76rem; color: #6E5A56; margin-top: 0.15rem;">
+              Matricule : <strong>{{ cmdDetail.matricule }}</strong> • {{ cmdDetail.date }} à {{ cmdDetail.heure }}
+            </div>
+          </div>
+          <button type="button" (click)="commandeSelectionnee.set(null)" style="background: none; border: none; font-size: 1.2rem; color: #6E5A56; cursor: pointer;">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div style="background: #FAF8F4; border: 1.5px solid #EDE7DC; border-radius: 14px; padding: 1rem; margin-bottom: 1.1rem;">
+          <div style="font-size: 0.72rem; font-weight: 800; color: #721513; text-transform: uppercase; margin-bottom: 0.5rem;">
+            <i class="fa-solid fa-utensils"></i> Plat(s) Commandé(s)
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+            @for (platItem of getPlatsListeCommande(cmdDetail.platNom); track $index) {
+              <div style="background: #FFFFFF; border: 1px solid #EDE7DC; border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 0.85rem; font-weight: 700; color: #2C1810; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fa-solid fa-circle-check" style="color: #606C38; font-size: 0.8rem;"></i>
+                <span>{{ platItem }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.65rem;">
+          @if (cmdDetail.statut === 'SCANNE') {
+            <button type="button" (click)="marquerLivre(cmdDetail.id); commandeSelectionnee.set(null)"
+              style="background: #606C38; color: #FFFFFF; border: none; border-radius: 9999px; padding: 0.6rem 1.25rem; font-size: 0.82rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
+              <i class="fa-solid fa-check"></i> Marquer Livré
+            </button>
+          }
+          <button type="button" (click)="commandeSelectionnee.set(null)"
+            style="background: #721513; color: #FFFFFF; border: none; border-radius: 9999px; padding: 0.6rem 1.4rem; font-size: 0.84rem; font-weight: 800; cursor: pointer;">
+            Fermer
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 
   @if (showModalCommandeEmploye()) {
     <div (click)="showModalCommandeEmploye.set(false)"

@@ -274,10 +274,11 @@ import { CommandeHistoriqueB2B } from '../../../b2b/shared/b2b.models';
       background: #FFFFFF; border: 1.5px solid #EDE7DC; border-radius: 16px; padding: 0.9rem 1.2rem;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;
     }
-    .cmd-status-pills { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .cmd-status-pills { display: flex; gap: 0.45rem; flex-wrap: nowrap; }
     .cmd-pill {
       border: 1.5px solid #EDE7DC; background: #FAF8F4; color: #6E5A56; border-radius: 9999px;
-      padding: 0.38rem 0.85rem; font-size: 0.76rem; font-weight: 800; cursor: pointer;
+      min-width: 122px; height: 38px; min-height: 38px; padding: 0 0.9rem; font-size: 0.76rem; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box;
     }
     .cmd-pill.active { background: #721513; color: #FFFFFF; border-color: #721513; }
     .cmd-search-box {
@@ -293,18 +294,20 @@ import { CommandeHistoriqueB2B } from '../../../b2b/shared/b2b.models';
     }
     .cmd-table td { padding: 0.85rem 1.1rem; border-bottom: 1px solid #FAF5EA; font-size: 0.85rem; }
     .cmd-code { background: #FAF5EA; color: #721513; font-weight: 800; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.76rem; }
-    .cmd-badge { padding: 0.28rem 0.7rem; border-radius: 9999px; font-size: 0.72rem; font-weight: 800; display: inline-flex; align-items: center; gap: 0.3rem; }
+    .cmd-badge { padding: 0.28rem 0.7rem; border-radius: 9999px; font-size: 0.72rem; font-weight: 800; display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
     .cmd-badge.livre { background: rgba(96, 108, 56, 0.14); color: #606C38; }
     .cmd-badge.scanne { background: rgba(192, 86, 33, 0.14); color: #C05621; }
     .cmd-badge.encours { background: rgba(114, 21, 19, 0.1); color: #721513; }
-    .cmd-actions-row { display: inline-flex; gap: 0.45rem; justify-content: flex-end; flex-wrap: wrap; }
+    .cmd-actions-row { display: inline-flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: nowrap; }
     .cmd-btn-outline {
       background: #FAF8F4; border: 1.5px solid #EDE7DC; color: #721513; border-radius: 9999px;
-      padding: 0.35rem 0.8rem; font-size: 0.74rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem;
+      min-width: 108px; height: 38px; min-height: 38px; padding: 0 0.85rem; font-size: 0.75rem; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; box-sizing: border-box;
     }
     .cmd-btn-qr {
       background: #721513; border: 1.5px solid #721513; color: #FFFFFF; border-radius: 9999px;
-      padding: 0.35rem 0.8rem; font-size: 0.74rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem;
+      min-width: 108px; height: 38px; min-height: 38px; padding: 0 0.85rem; font-size: 0.75rem; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; box-sizing: border-box;
     }
     .cmd-btn-primary {
       background: #721513; color: #FFFFFF; border: none; border-radius: 9999px; padding: 0.55rem 1.2rem;

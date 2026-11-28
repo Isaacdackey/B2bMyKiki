@@ -626,17 +626,17 @@
                             <div style="font-weight: 800; color: #721513;">{{ cmd.montantTotal | number }} FCFA</div>
                             <div style="font-size: 0.72rem; color: #606C38;">Kiki : {{ cmd.partEntreprise | number }} | Emp : {{ cmd.partEmploye | number }}</div>
                           </td>
-                          <td data-label="Statut" style="padding: 0.75rem 1rem; text-align: center;">
+                          <td data-label="Statut" style="padding: 0.75rem 1rem; text-align: center; white-space: nowrap;">
                             @if (cmd.statut === 'EN_COURS') {
-                              <span style="background: rgba(110, 90, 86, 0.1); color: #6E5A56; font-size: 0.72rem; font-weight: 800; padding: 0.25rem 0.65rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
-                                <i class="fa-regular fa-clock"></i> En cours
+                              <span style="background: rgba(114, 21, 19, 0.1); color: #721513; border: 1px solid rgba(114, 21, 19, 0.25); font-size: 0.73rem; font-weight: 800; padding: 0.3rem 0.75rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
+                                <i class="fa-solid fa-hourglass-half"></i> En cours
                               </span>
                             } @else if (cmd.statut === 'SCANNE') {
-                              <span style="background: rgba(197, 168, 128, 0.25); color: #721513; font-size: 0.72rem; font-weight: 800; padding: 0.25rem 0.65rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
+                              <span style="background: rgba(192, 86, 33, 0.12); color: #C05621; border: 1px solid rgba(192, 86, 33, 0.3); font-size: 0.73rem; font-weight: 800; padding: 0.3rem 0.75rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
                                 <i class="fa-solid fa-qrcode"></i> Scanné ({{ cmd.scanneAt || 'Cantine' }})
                               </span>
                             } @else {
-                              <span style="background: rgba(96, 108, 56, 0.12); color: #606C38; font-size: 0.72rem; font-weight: 800; padding: 0.25rem 0.65rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
+                              <span style="background: rgba(96, 108, 56, 0.14); color: #606C38; border: 1px solid rgba(96, 108, 56, 0.35); font-size: 0.73rem; font-weight: 800; padding: 0.3rem 0.75rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
                                 <i class="fa-solid fa-circle-check"></i> Livré ({{ cmd.livreAt || '12h' }})
                               </span>
                             }
@@ -795,12 +795,20 @@
                           <td data-label="Montant Total" style="padding: 0.85rem 1rem; text-align: right; font-weight: 900; color: #606C38; font-size: 0.95rem;">
                             {{ ligne.montantTotal | number }} FCFA
                           </td>
-                          <td data-label="Statut" style="padding: 0.85rem 1rem; text-align: center;">
-                            <span style="font-size: 0.72rem; font-weight: 800; padding: 0.25rem 0.6rem; border-radius: 9999px;"
-                              [style.background]="ligne.statut === 'FACTURE' ? 'rgba(96, 108, 56, 0.12)' : (ligne.statut === 'VALIDE' ? 'rgba(197, 168, 128, 0.2)' : 'rgba(110, 90, 86, 0.1)')"
-                              [style.color]="ligne.statut === 'FACTURE' ? '#606C38' : (ligne.statut === 'VALIDE' ? '#721513' : '#6E5A56')">
-                              {{ ligne.statut === 'FACTURE' ? 'Facturé' : (ligne.statut === 'VALIDE' ? 'Validé' : 'En cours') }}
-                            </span>
+                          <td data-label="Statut" style="padding: 0.85rem 1rem; text-align: center; white-space: nowrap;">
+                            @if (ligne.statut === 'FACTURE') {
+                              <span style="background: rgba(96, 108, 56, 0.14); color: #606C38; border: 1px solid rgba(96, 108, 56, 0.35); padding: 0.32rem 0.75rem; border-radius: 9999px; font-size: 0.74rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
+                                <i class="fa-solid fa-file-circle-check"></i> Facturé
+                              </span>
+                            } @else if (ligne.statut === 'VALIDE') {
+                              <span style="background: rgba(96, 108, 56, 0.12); color: #606C38; border: 1px solid rgba(96, 108, 56, 0.3); padding: 0.32rem 0.75rem; border-radius: 9999px; font-size: 0.74rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
+                                <i class="fa-solid fa-circle-check"></i> Validé
+                              </span>
+                            } @else {
+                              <span style="background: rgba(192, 86, 33, 0.12); color: #C05621; border: 1px solid rgba(192, 86, 33, 0.3); padding: 0.32rem 0.75rem; border-radius: 9999px; font-size: 0.74rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
+                                <i class="fa-solid fa-hourglass-half"></i> En cours
+                              </span>
+                            }
                           </td>
                           <td data-label="Actions" style="padding: 0.85rem 1rem; text-align: right;">
                             <button type="button" (click)="$event.stopPropagation(); facturationJourSelectionne.set(ligne)"

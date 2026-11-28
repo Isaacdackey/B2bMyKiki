@@ -152,6 +152,8 @@ export interface CommandeEntrepriseSite {
   codeCommande: string;
   entrepriseId: string;
   entrepriseNom: string;
+  siteId?: string;
+  siteNom?: string;
   matricule: string;
   employeNom: string;
   categorie: 'ENTREE' | 'PLAT' | 'GARNITURE' | 'DESSERT' | 'BOISSON';
@@ -161,9 +163,11 @@ export interface CommandeEntrepriseSite {
   montantTotal: number;
   partEntreprise: number;
   partEmploye: number;
+  tauxSubventionApplique?: number;
   statut: StatutCommandeSite;
   scanneAt?: string;
   livreAt?: string;
+  qrCode?: string;
 }
 
 export interface FacturationLigneJournaliere {

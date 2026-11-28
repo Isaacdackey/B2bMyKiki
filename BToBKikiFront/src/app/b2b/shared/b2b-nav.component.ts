@@ -1,4 +1,4 @@
-import { Component, inject, HostListener } from '@angular/core';
+import { Component, inject, HostListener, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { B2bStateService } from './b2b-state.service';
@@ -13,6 +13,13 @@ import { B2bStateService } from './b2b-state.service';
 export class B2bNavComponent {
   b2b = inject(B2bStateService);
   private router = inject(Router);
+
+  reclamationsEnAttenteSiteCount = computed(() => {
+    const entId = this.b2b.currentEntreprise().id;
+    return this.b2b.listeReclamations().filter(
+      r => (!entId || r.entrepriseId === entId) && r.statut === 'EN_ATTENTE'
+    ).length;
+  });
 
   onNavClick() {
     this.b2b.closeMobileDrawer();

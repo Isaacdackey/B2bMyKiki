@@ -66,6 +66,14 @@ export class CuisineCommandesComponent {
     return this.commandesSite().filter(c => c.statut === 'EN_COURS').length;
   });
 
+  // Détail d'une commande sélectionnée
+  commandeSelectionnee = signal<any | null>(null);
+
+  getPlatsListeCommande(platNom?: string): string[] {
+    if (!platNom) return [];
+    return platNom.split('+').map(s => s.trim()).filter(Boolean);
+  }
+
   // Commander pour un employé (avec ou sans compte)
   showModalCommandeEmploye = signal<boolean>(false);
   modeSansCompte = signal<boolean>(false);

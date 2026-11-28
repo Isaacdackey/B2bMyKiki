@@ -83,9 +83,43 @@
   <!-- 3. BARRE UNIFIÉE : JOUR + CATÉGORIES -->
   <section style="background: #FFFFFF; border: 1.5px solid #EDE7DC; border-radius: 18px; padding: 1rem 1.25rem; margin-top: 0.75rem; box-shadow: 0 4px 16px rgba(114, 21, 19, 0.04); display: flex; flex-direction: column; gap: 0.85rem; position: relative; z-index: 1;">
 
-    <!-- Ligne 2 : 7 Jours sur une seule ligne scrollable (sans barre de scroll) -->
+    <!-- Navigation Semaine (Semaine actuelle ou semaines futures uniquement) -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 0.6rem; border-bottom: 1px solid #FAF5EA;">
+      <button
+        type="button"
+        [disabled]="semaineOffset() <= 0"
+        (click)="changerSemaine(-1)"
+        [style.opacity]="semaineOffset() <= 0 ? '0.4' : '1'"
+        [style.cursor]="semaineOffset() <= 0 ? 'not-allowed' : 'pointer'"
+        style="min-height: 34px; background: #FAF8F4; border: 1.5px solid #EDE7DC; color: #721513; border-radius: 9999px; padding: 0.35rem 0.85rem; font-size: 0.75rem; font-weight: 800; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">
+        <i class="fa-solid fa-chevron-left" style="font-size: 0.7rem;"></i> Semaine préc.
+      </button>
+
+      <div style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; font-weight: 800; color: #721513;">
+        <i class="fa-regular fa-calendar"></i>
+        <span>Semaine du {{ plageSemaineLabel() }}</span>
+        @if (semaineOffset() === 0) {
+          <span style="font-size: 0.66rem; font-weight: 800; background: #FAF5EA; color: #721513; border: 1px solid #E2D5BE; padding: 0.12rem 0.45rem; border-radius: 9999px;">
+            En cours
+          </span>
+        } @else {
+          <span style="font-size: 0.66rem; font-weight: 800; background: rgba(96, 108, 56, 0.14); color: #606C38; padding: 0.12rem 0.45rem; border-radius: 9999px;">
+            Semaine +{{ semaineOffset() }}
+          </span>
+        }
+      </div>
+
+      <button
+        type="button"
+        (click)="changerSemaine(1)"
+        style="min-height: 34px; background: #FAF8F4; border: 1.5px solid #EDE7DC; color: #721513; border-radius: 9999px; padding: 0.35rem 0.85rem; font-size: 0.75rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">
+        Semaine suiv. <i class="fa-solid fa-chevron-right" style="font-size: 0.7rem;"></i>
+      </button>
+    </div>
+
+    <!-- Ligne 2 : 7 Jours de largeur et hauteur strictement égales -->
     <div class="kiki-scroll-row-wrap">
-      <div class="kiki-scroll-row" style="gap: 0.45rem;">
+      <div class="kiki-scroll-row" style="gap: 0.45rem; align-items: stretch;">
         @for (jour of joursSemaine; track jour) {
           <button
             type="button"
@@ -96,16 +130,24 @@
             [style.border-color]="jourSelectionne() === jour ? '#721513' : aDejaCommandeJour(jour) ? '#606C38' : '#EDE7DC'"
             [style.opacity]="isJourPasse(jour) ? '0.55' : '1'"
             [style.cursor]="isJourPasse(jour) ? 'not-allowed' : 'pointer'"
-            style="flex: 1 0 100px; min-width: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; padding: 0.55rem 0.4rem; border-radius: 12px; border: 1.5px solid; text-align: center; transition: all 0.18s ease;">
-            <span style="font-size: 0.8rem; font-weight: 800; line-height: 1.15;">{{ jour }}</span>
-            <span [style.color]="jourSelectionne() === jour ? '#FAF5EA' : '#6E5A56'" style="font-size: 0.68rem; font-weight: 600; white-space: nowrap;">
+            style="flex: 1 1 0; min-width: 108px; height: 74px; min-height: 74px; max-height: 74px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; padding: 0.45rem 0.35rem; border-radius: 12px; border: 1.5px solid; text-align: center; transition: all 0.18s ease;">
+            <span style="font-size: 0.8rem; font-weight: 800; line-height: 1.15; white-space: nowrap;">{{ jour }}</span>
+            <span [style.color]="jourSelectionne() === jour ? '#FAF5EA' : '#6E5A56'" style="font-size: 0.68rem; font-weight: 600; white-space: nowrap; line-height: 1.15;">
               {{ datesSemaineMap[jour] }}
             </span>
             @if (isJourPasse(jour)) {
-              <span style="font-size: 0.62rem; font-weight: 700; color: #8C7E74;">Passé</span>
+              <span style="font-size: 0.62rem; font-weight: 700; color: #8C7E74; line-height: 1.15; white-space: nowrap;">Passé</span>
             } @else if (aDejaCommandeJour(jour)) {
-              <span [style.color]="jourSelectionne() === jour ? '#D9F99D' : '#606C38'" style="font-size: 0.64rem; font-weight: 800;">
+              <span [style.color]="jourSelectionne() === jour ? '#D9F99D' : '#606C38'" style="font-size: 0.64rem; font-weight: 800; line-height: 1.15; white-space: nowrap;">
                 <i class="fa-solid fa-circle-check"></i> Commandé
+              </span>
+            } @else if (isJourAujourdhui(jour)) {
+              <span [style.color]="jourSelectionne() === jour ? '#FAF5EA' : '#721513'" style="font-size: 0.62rem; font-weight: 800; line-height: 1.15; white-space: nowrap;">
+                Aujourd'hui
+              </span>
+            } @else {
+              <span [style.color]="jourSelectionne() === jour ? 'rgba(250,245,234,0.85)' : '#8C7E74'" style="font-size: 0.62rem; font-weight: 600; line-height: 1.15; white-space: nowrap;">
+                Disponible
               </span>
             }
           </button>

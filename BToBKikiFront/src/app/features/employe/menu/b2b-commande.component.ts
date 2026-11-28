@@ -146,40 +146,63 @@ export class B2bCommandeComponent implements OnInit, OnDestroy {
     this.empScanRafId = requestAnimationFrame(() => this.boucleScanVideoEmploye());
   }
 
-  // SÉLECTION DU JOUR POUR COMMANDER TOUTE LA SEMAINE (Lundi à Dimanche)
+  // SÉLECTION DU JOUR & DE LA SEMAINE (Semaine en cours + semaines futures uniquement)
   joursSemaine = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const;
   private readonly todayIndex = (new Date().getDay() + 6) % 7; // 0 = Lundi .. 6 = Dimanche
+  semaineOffset = signal<number>(0); // 0 = Semaine actuelle, > 0 = Semaines futures (jamais < 0)
   jourSelectionne = signal<'Lundi' | 'Mardi' | 'Mercredi' | 'Jeudi' | 'Vendredi' | 'Samedi' | 'Dimanche'>(
     this.joursSemaine[this.todayIndex]
   );
 
-  datesSemaineMap: Record<string, string> = this.buildDatesSemaineMap();
-
-  private buildDatesSemaineMap(): Record<string, string> {
+  private readonly datesSemaineMapSignal = computed<Record<string, string>>(() => {
+    const offset = this.semaineOffset();
     const now = new Date();
     const monday = new Date(now);
-    monday.setDate(now.getDate() - this.todayIndex);
+    monday.setDate(now.getDate() - this.todayIndex + offset * 7);
     const moisCourts = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
     const map: Record<string, string> = {};
     this.joursSemaine.forEach((jour, idx) => {
       const d = new Date(monday);
       d.setDate(monday.getDate() + idx);
-      const label = `${String(d.getDate()).padStart(2, '0')} ${moisCourts[d.getMonth()]}`;
-      map[jour] = idx === this.todayIndex ? `${label} (Aujourd'hui)` : label;
+      map[jour] = `${String(d.getDate()).padStart(2, '0')} ${moisCourts[d.getMonth()]}`;
     });
     return map;
+  });
+
+  get datesSemaineMap(): Record<string, string> {
+    return this.datesSemaineMapSignal();
+  }
+
+  plageSemaineLabel = computed<string>(() => {
+    const map = this.datesSemaineMapSignal();
+    return `${map['Lundi']} au ${map['Dimanche']}`;
+  });
+
+  isJourAujourdhui(jour: string): boolean {
+    return this.semaineOffset() === 0 && this.joursSemaine.indexOf(jour as any) === this.todayIndex;
   }
 
   isJourPasse(jour: string): boolean {
+    if (this.semaineOffset() > 0) return false;
     const idx = this.joursSemaine.indexOf(jour as any);
     return idx >= 0 && idx < this.todayIndex;
+  }
+
+  changerSemaine(delta: number) {
+    const next = this.semaineOffset() + delta;
+    if (next < 0) return; // Interdit d'aller dans les semaines passées
+    this.semaineOffset.set(next);
+    if (next === 0 && this.isJourPasse(this.jourSelectionne())) {
+      this.jourSelectionne.set(this.joursSemaine[this.todayIndex]);
+    }
+    this.pageMenu.set(1);
   }
 
   private getDateIsoPourJour(jour: string): string {
     const idx = Math.max(0, this.joursSemaine.indexOf(jour as any));
     const now = new Date();
     const d = new Date(now);
-    d.setDate(now.getDate() - this.todayIndex + idx);
+    d.setDate(now.getDate() - this.todayIndex + idx + this.semaineOffset() * 7);
     return d.toISOString().slice(0, 10);
   }
 
@@ -266,7 +289,7 @@ export class B2bCommandeComponent implements OnInit, OnDestroy {
     const idxJour = Math.max(0, this.joursSemaine.indexOf(jour as any));
     const dateService = new Date(now);
     dateService.setHours(0, 0, 0, 0);
-    dateService.setDate(dateService.getDate() - this.todayIndex + idxJour);
+    dateService.setDate(dateService.getDate() - this.todayIndex + idxJour + this.semaineOffset() * 7);
 
     const joursAvant = this.b2b.resolveCutOffJoursAvant(ent);
     const [hStr, mStr] = (ent.cutOffHeure || '18:00').split(':');

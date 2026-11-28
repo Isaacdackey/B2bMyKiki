@@ -301,7 +301,8 @@ export class SaDashboardComponent {
 
     const byEnt = new Map<string, { nom: string; montant: number }>();
     for (const c of allCmds) {
-      const ent = entreprises.find(e => e.id === c.entrepriseId || e.sites?.some(s => s.id === c.siteId || s.id === c.entrepriseId));
+      const cSiteId = (c as any).siteId;
+      const ent = entreprises.find(e => e.id === c.entrepriseId || e.sites?.some(s => s.id === cSiteId || s.id === c.entrepriseId));
       const nom = ent?.nom || c.entrepriseNom || (selectedEnt?.nom ?? 'Entreprise Partenaire');
       const cur = byEnt.get(nom) || { nom, montant: 0 };
       cur.montant += c.montantTotal ?? ((c.partEntreprise || 0) + (c.partEmploye || 0));
