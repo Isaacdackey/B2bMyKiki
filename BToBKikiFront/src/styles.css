@@ -87,8 +87,26 @@ html {
   border: 2px solid #FAF8F4;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #721513;
+/* Masquer les barres de scroll internes sur les modales, listes défilantes et onglets */
+.kiki-no-scrollbar,
+.rh-modal-card,
+.sa-modal-card,
+.b2b-modal-card,
+[style*="overflow-y: auto"],
+[style*="overflow-x: auto"] {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.kiki-no-scrollbar::-webkit-scrollbar,
+.rh-modal-card::-webkit-scrollbar,
+.sa-modal-card::-webkit-scrollbar,
+.b2b-modal-card::-webkit-scrollbar,
+[style*="overflow-y: auto"]::-webkit-scrollbar,
+[style*="overflow-x: auto"]::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 *, *::before, *::after {
