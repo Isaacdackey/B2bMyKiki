@@ -1330,10 +1330,10 @@
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; align-items: start;">
             <!-- Carte 1 : Types de Prestation -->
             <div style="background: #FFFFFF; border: 1.5px solid #EDE7DC; border-radius: 18px; padding: 1.5rem; box-shadow: 0 4px 18px rgba(114, 21, 19, 0.04);">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 0.75rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; gap: 0.75rem; flex-wrap: wrap;">
                 <div>
                   <h3 style="margin: 0; color: #721513; font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 0.45rem;">
-                    <i class="fa-solid fa-utensils"></i> Types de Prestation ({{ b2b.typesPrestationConfigurables().length }})
+                    <i class="fa-solid fa-utensils"></i> Types de Prestation ({{ prestationsFiltrees().length }})
                   </h3>
                   <p style="margin: 0.15rem 0 0; font-size: 0.76rem; color: #6E5A56;">Options contractuelles proposées aux entreprises</p>
                 </div>
@@ -1342,8 +1342,29 @@
                 </button>
               </div>
 
+              <!-- Barre de filtre & recherche Prestations -->
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.9rem;">
+                <div style="position: relative; flex: 1 1 180px; min-width: 0; display: flex; align-items: center;">
+                  <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 0.7rem; color: #721513; font-size: 0.76rem; pointer-events: none;"></i>
+                  <input
+                    type="text"
+                    [ngModel]="searchPrestation()"
+                    (ngModelChange)="searchPrestation.set($event); pagePrestations.set(1)"
+                    placeholder="Rechercher une prestation..."
+                    style="width: 100%; border: 1.5px solid #EDE7DC; border-radius: 9999px; padding: 0.42rem 0.75rem 0.42rem 2rem; font-size: 0.78rem; background: #FAF8F4; box-sizing: border-box;" />
+                </div>
+                <select
+                  [ngModel]="filtreStatutPrestation()"
+                  (ngModelChange)="filtreStatutPrestation.set($event); pagePrestations.set(1)"
+                  style="border: 1.5px solid #EDE7DC; border-radius: 9999px; padding: 0.4rem 0.75rem; font-size: 0.76rem; font-weight: 700; color: #721513; background: #FAF8F4; cursor: pointer;">
+                  <option value="TOUS">Tous ({{ b2b.typesPrestationConfigurables().length }})</option>
+                  <option value="ACTIFS">Actifs</option>
+                  <option value="ARCHIVES">Archivés</option>
+                </select>
+              </div>
+
               <div style="display: flex; flex-direction: column; gap: 0.6rem;">
-                @for (tp of b2b.typesPrestationConfigurables(); track tp.code) {
+                @for (tp of prestationsPaginees(); track tp.code) {
                   <div [style.opacity]="$any(tp).isArchive ? '0.55' : '1'" style="background: #FAF8F4; border: 1px solid #EDE7DC; border-radius: 12px; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;">
                     <div>
                       <strong style="color: #2C1810; font-size: 0.88rem; display: block;">
@@ -1377,16 +1398,44 @@
                       {{ $any(tp).isArchive ? 'Restaurer' : 'Archiver' }}
                     </button>
                   </div>
+                } @empty {
+                  <div style="padding: 1.5rem 1rem; text-align: center; color: #6E5A56; font-size: 0.8rem; background: #FAF8F4; border: 1px dashed #EDE7DC; border-radius: 12px;">
+                    Aucun type de prestation trouvé pour ce filtre.
+                  </div>
                 }
               </div>
+
+              @if (totalPagesPrestations() > 1) {
+                <div class="sa-pagination-bar" style="margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid #F0EAE1;">
+                  <div class="sa-pagination-info" style="font-size: 0.74rem;">
+                    Page <strong>{{ pagePrestations() }}</strong> / <strong>{{ totalPagesPrestations() }}</strong> ({{ prestationsFiltrees().length }} prestations)
+                  </div>
+                  <div class="sa-pagination-controls">
+                    <button type="button" class="sa-page-btn" [disabled]="pagePrestations() <= 1"
+                      (click)="changerPagePrestations(pagePrestations() - 1)">
+                      <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    @for (p of pagesPrestationsArray(); track p) {
+                      <button type="button" class="sa-page-num" [class.active]="pagePrestations() === p"
+                        (click)="changerPagePrestations(p)">
+                        {{ p }}
+                      </button>
+                    }
+                    <button type="button" class="sa-page-btn" [disabled]="pagePrestations() >= totalPagesPrestations()"
+                      (click)="changerPagePrestations(pagePrestations() + 1)">
+                      <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                  </div>
+                </div>
+              }
             </div>
 
             <!-- Carte 2 : Catégories de Composition -->
             <div style="background: #FFFFFF; border: 1.5px solid #EDE7DC; border-radius: 18px; padding: 1.5rem; box-shadow: 0 4px 18px rgba(114, 21, 19, 0.04);">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 0.75rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; gap: 0.75rem; flex-wrap: wrap;">
                 <div>
                   <h3 style="margin: 0; color: #721513; font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 0.45rem;">
-                    <i class="fa-solid fa-layer-group"></i> Catégories de Composition ({{ b2b.categoriesConfigurables().length }})
+                    <i class="fa-solid fa-layer-group"></i> Catégories de Composition ({{ categoriesFiltrees().length }})
                   </h3>
                   <p style="margin: 0.15rem 0 0; font-size: 0.76rem; color: #6E5A56;">Composantes autorisées dans les formules</p>
                 </div>
@@ -1395,8 +1444,29 @@
                 </button>
               </div>
 
+              <!-- Barre de filtre & recherche Catégories -->
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.9rem;">
+                <div style="position: relative; flex: 1 1 180px; min-width: 0; display: flex; align-items: center;">
+                  <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 0.7rem; color: #721513; font-size: 0.76rem; pointer-events: none;"></i>
+                  <input
+                    type="text"
+                    [ngModel]="searchCategorie()"
+                    (ngModelChange)="searchCategorie.set($event); pageCategories.set(1)"
+                    placeholder="Rechercher une catégorie..."
+                    style="width: 100%; border: 1.5px solid #EDE7DC; border-radius: 9999px; padding: 0.42rem 0.75rem 0.42rem 2rem; font-size: 0.78rem; background: #FAF8F4; box-sizing: border-box;" />
+                </div>
+                <select
+                  [ngModel]="filtreStatutCategorie()"
+                  (ngModelChange)="filtreStatutCategorie.set($event); pageCategories.set(1)"
+                  style="border: 1.5px solid #EDE7DC; border-radius: 9999px; padding: 0.4rem 0.75rem; font-size: 0.76rem; font-weight: 700; color: #721513; background: #FAF8F4; cursor: pointer;">
+                  <option value="TOUS">Toutes ({{ b2b.categoriesConfigurables().length }})</option>
+                  <option value="ACTIFS">Actives</option>
+                  <option value="ARCHIVES">Archivées</option>
+                </select>
+              </div>
+
               <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
-                @for (cat of b2b.categoriesConfigurables(); track cat.code) {
+                @for (cat of categoriesPaginees(); track cat.code) {
                   <div [style.opacity]="$any(cat).isArchive ? '0.55' : '1'" style="background: #FAF8F4; border: 1.5px solid #EDE7DC; border-radius: 12px; padding: 0.5rem 0.85rem; display: inline-flex; align-items: center; gap: 0.5rem;">
                     <i class="fa-solid" [class]="cat.icone" [style.color]="cat.couleur" style="font-size: 0.95rem;"></i>
                     <span style="font-size: 0.85rem; font-weight: 700; color: #2C1810;">{{ cat.libelle }}</span>
@@ -1407,8 +1477,36 @@
                       <i class="fa-solid" [class.fa-box-archive]="!$any(cat).isArchive" [class.fa-rotate-left]="$any(cat).isArchive"></i>
                     </button>
                   </div>
+                } @empty {
+                  <div style="width: 100%; padding: 1.5rem 1rem; text-align: center; color: #6E5A56; font-size: 0.8rem; background: #FAF8F4; border: 1px dashed #EDE7DC; border-radius: 12px;">
+                    Aucune catégorie trouvée pour ce filtre.
+                  </div>
                 }
               </div>
+
+              @if (totalPagesCategories() > 1) {
+                <div class="sa-pagination-bar" style="margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid #F0EAE1;">
+                  <div class="sa-pagination-info" style="font-size: 0.74rem;">
+                    Page <strong>{{ pageCategories() }}</strong> / <strong>{{ totalPagesCategories() }}</strong> ({{ categoriesFiltrees().length }} catégories)
+                  </div>
+                  <div class="sa-pagination-controls">
+                    <button type="button" class="sa-page-btn" [disabled]="pageCategories() <= 1"
+                      (click)="changerPageCategories(pageCategories() - 1)">
+                      <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    @for (p of pagesCategoriesArray(); track p) {
+                      <button type="button" class="sa-page-num" [class.active]="pageCategories() === p"
+                        (click)="changerPageCategories(p)">
+                        {{ p }}
+                      </button>
+                    }
+                    <button type="button" class="sa-page-btn" [disabled]="pageCategories() >= totalPagesCategories()"
+                      (click)="changerPageCategories(pageCategories() + 1)">
+                      <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                  </div>
+                </div>
+              }
             </div>
           </div>
         }

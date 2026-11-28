@@ -93,6 +93,82 @@ export class SaEntreprisesComponent {
 
   // Modal Paramètres (Types de prestation et Catégories personnalisables)
   showModalParametres = signal<boolean>(false);
+  searchPrestation = signal<string>('');
+  filtreStatutPrestation = signal<'TOUS' | 'ACTIFS' | 'ARCHIVES'>('TOUS');
+  pagePrestations = signal<number>(1);
+  readonly pageSizePrestations = 3;
+
+  prestationsFiltrees = computed(() => {
+    const q = this.searchPrestation().trim().toLowerCase();
+    const st = this.filtreStatutPrestation();
+    return this.b2b.typesPrestationConfigurables().filter((tp: any) => {
+      const arch = !!tp.isArchive;
+      if (st === 'ACTIFS' && arch) return false;
+      if (st === 'ARCHIVES' && !arch) return false;
+      if (!q) return true;
+      return (tp.libelle || '').toLowerCase().includes(q)
+        || (tp.code || '').toLowerCase().includes(q)
+        || (tp.desc || '').toLowerCase().includes(q);
+    });
+  });
+
+  totalPagesPrestations = computed(() =>
+    Math.max(1, Math.ceil(this.prestationsFiltrees().length / this.pageSizePrestations))
+  );
+
+  pagesPrestationsArray = computed(() =>
+    Array.from({ length: this.totalPagesPrestations() }, (_, i) => i + 1)
+  );
+
+  prestationsPaginees = computed(() => {
+    const page = Math.min(this.pagePrestations(), this.totalPagesPrestations());
+    const start = (page - 1) * this.pageSizePrestations;
+    return this.prestationsFiltrees().slice(start, start + this.pageSizePrestations);
+  });
+
+  changerPagePrestations(p: number) {
+    if (p >= 1 && p <= this.totalPagesPrestations()) {
+      this.pagePrestations.set(p);
+    }
+  }
+
+  searchCategorie = signal<string>('');
+  filtreStatutCategorie = signal<'TOUS' | 'ACTIFS' | 'ARCHIVES'>('TOUS');
+  pageCategories = signal<number>(1);
+  readonly pageSizeCategories = 6;
+
+  categoriesFiltrees = computed(() => {
+    const q = this.searchCategorie().trim().toLowerCase();
+    const st = this.filtreStatutCategorie();
+    return this.b2b.categoriesConfigurables().filter((cat: any) => {
+      const arch = !!cat.isArchive;
+      if (st === 'ACTIFS' && arch) return false;
+      if (st === 'ARCHIVES' && !arch) return false;
+      if (!q) return true;
+      return (cat.libelle || '').toLowerCase().includes(q)
+        || (cat.code || '').toLowerCase().includes(q);
+    });
+  });
+
+  totalPagesCategories = computed(() =>
+    Math.max(1, Math.ceil(this.categoriesFiltrees().length / this.pageSizeCategories))
+  );
+
+  pagesCategoriesArray = computed(() =>
+    Array.from({ length: this.totalPagesCategories() }, (_, i) => i + 1)
+  );
+
+  categoriesPaginees = computed(() => {
+    const page = Math.min(this.pageCategories(), this.totalPagesCategories());
+    const start = (page - 1) * this.pageSizeCategories;
+    return this.categoriesFiltrees().slice(start, start + this.pageSizeCategories);
+  });
+
+  changerPageCategories(p: number) {
+    if (p >= 1 && p <= this.totalPagesCategories()) {
+      this.pageCategories.set(p);
+    }
+  }
   nouveauTypePrestation = signal<{ code: string; libelle: string; desc: string; cutOffType: string; cutOffJoursAvant: number; cutOffHeure: string; reglesCutOff: string; joursDisponiblesText: string }>({
     code: '',
     libelle: '',

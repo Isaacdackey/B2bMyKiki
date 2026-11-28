@@ -246,25 +246,65 @@ export class SaDashboardComponent {
     const filtered = applySiteFilter(base);
     const d1 = this.dateDebutDashboard();
     const d2 = this.dateFinDashboard();
+
+    const matchesSelectedSite = (c: { entrepriseId?: string; siteId?: string; entrepriseNom?: string }) => {
+      if (!selectedEnt) return true;
+      const siteIds = new Set((selectedEnt.sites || []).map(s => s.id));
+      if (c.entrepriseId && (c.entrepriseId === selectedEnt.id || siteIds.has(c.entrepriseId))) return true;
+      if (c.siteId && (c.siteId === selectedEnt.id || siteIds.has(c.siteId))) return true;
+      if (c.entrepriseNom && selectedEnt.nom && c.entrepriseNom.trim().toLowerCase() === selectedEnt.nom.trim().toLowerCase()) return true;
+      return false;
+    };
+
     const allCmds = this.b2b.listeCommandesSite().filter(c => {
-      const matchSite = !selectedEnt || c.entrepriseId === selectedEnt.id;
+      const matchSite = matchesSelectedSite(c);
       const matchDate = (!d1 || c.date >= d1) && (!d2 || c.date <= d2);
       return matchSite && matchDate;
     });
-    if (allCmds.length === 0) {
-      return filtered;
+
+    // Calcul de la période précédente de même durée pour comparaison réelle
+    let prevD1 = '';
+    let prevD2 = '';
+    if (d1 && d2) {
+      const startObj = new Date(d1 + 'T00:00:00');
+      const endObj = new Date(d2 + 'T00:00:00');
+      if (!isNaN(startObj.getTime()) && !isNaN(endObj.getTime())) {
+        const spanMs = Math.max(86400000, endObj.getTime() - startObj.getTime() + 86400000);
+        const prevEnd = new Date(startObj.getTime() - 86400000);
+        const prevStart = new Date(prevEnd.getTime() - spanMs + 86400000);
+        prevD1 = prevStart.toISOString().slice(0, 10);
+        prevD2 = prevEnd.toISOString().slice(0, 10);
+      }
     }
 
-    const realCa = allCmds.reduce((s, c) => s + (c.montantTotal || 0), 0);
+    const prevCmds = (prevD1 && prevD2)
+      ? this.b2b.listeCommandesSite().filter(c => matchesSelectedSite(c) && c.date >= prevD1 && c.date <= prevD2)
+      : [];
+
+    const realCa = allCmds.reduce((s, c) => s + (c.montantTotal ?? ((c.partEntreprise || 0) + (c.partEmploye || 0))), 0);
     const realCmdCount = allCmds.length;
+    const realCaPrec = prevCmds.reduce((s, c) => s + (c.montantTotal ?? ((c.partEntreprise || 0) + (c.partEmploye || 0))), 0);
+    const realCmdPrec = prevCmds.length;
+
+    const formatVariation = (curVal: number, prevVal: number): { label: string; positive: boolean } => {
+      if (prevVal <= 0) {
+        return curVal > 0 ? { label: '+100%', positive: true } : { label: '0%', positive: true };
+      }
+      const diffPct = ((curVal - prevVal) / prevVal) * 100;
+      const sign = diffPct >= 0 ? '+' : '';
+      return { label: `${sign}${diffPct.toFixed(1).replace('.', ',')}%`, positive: diffPct >= 0 };
+    };
+
+    const varCa = formatVariation(realCa, realCaPrec);
+    const varCmd = formatVariation(realCmdCount, realCmdPrec);
     const colors = ['#721513', '#606C38', '#C5A880', '#D97706', '#E51D24'];
 
     const byEnt = new Map<string, { nom: string; montant: number }>();
     for (const c of allCmds) {
-      const ent = entreprises.find(e => e.id === c.entrepriseId);
-      const nom = ent?.nom || c.entrepriseNom || 'Entreprise Partenaire';
+      const ent = entreprises.find(e => e.id === c.entrepriseId || e.sites?.some(s => s.id === c.siteId || s.id === c.entrepriseId));
+      const nom = ent?.nom || c.entrepriseNom || (selectedEnt?.nom ?? 'Entreprise Partenaire');
       const cur = byEnt.get(nom) || { nom, montant: 0 };
-      cur.montant += c.montantTotal || 0;
+      cur.montant += c.montantTotal ?? ((c.partEntreprise || 0) + (c.partEmploye || 0));
       byEnt.set(nom, cur);
     }
     const entSorted = Array.from(byEnt.values()).sort((a, b) => b.montant - a.montant).slice(0, 5);
@@ -282,7 +322,7 @@ export class SaDashboardComponent {
       const nom = c.platNom || 'Plat du Jour';
       const cur = byPlat.get(nom) || { nom, qte: 0, ca: 0 };
       cur.qte += 1;
-      cur.ca += c.montantTotal || 0;
+      cur.ca += c.montantTotal ?? ((c.partEntreprise || 0) + (c.partEmploye || 0));
       byPlat.set(nom, cur);
     }
     const platSorted = Array.from(byPlat.values()).sort((a, b) => b.qte - a.qte).slice(0, 5);
@@ -298,9 +338,15 @@ export class SaDashboardComponent {
     return {
       ...filtered,
       ca: realCa,
+      caPrecedent: realCaPrec,
+      variationCa: varCa.label,
+      isPositiveCa: varCa.positive,
       commandes: realCmdCount,
-      revenusParEntreprise: realRevenusParEntreprise.length > 0 ? realRevenusParEntreprise : filtered.revenusParEntreprise,
-      topProduits: realTopProduits.length > 0 ? realTopProduits : filtered.topProduits
+      commandesPrecedent: realCmdPrec,
+      variationCmd: varCmd.label,
+      isPositiveCmd: varCmd.positive,
+      revenusParEntreprise: realRevenusParEntreprise,
+      topProduits: realTopProduits
     };
   });
 

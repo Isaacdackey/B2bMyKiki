@@ -3,6 +3,8 @@ package com.kikitraiteur.b2b.entreprise.data.entity;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +27,7 @@ public class TypePrestationEntity {
     private String desc;
 
     @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
     @CollectionTable(name = "b2b_prestation_categories_defaut", joinColumns = @JoinColumn(name = "prestation_code"))
     @Column(name = "categorie")
     @Builder.Default
@@ -73,6 +76,7 @@ public class TypePrestationEntity {
     private String reglesCutOff;
 
     @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
     @CollectionTable(name = "b2b_prestation_jours_dispo", joinColumns = @JoinColumn(name = "prestation_code"))
     @Column(name = "jour")
     @Builder.Default

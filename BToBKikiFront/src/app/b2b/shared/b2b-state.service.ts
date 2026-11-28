@@ -717,7 +717,7 @@ export class B2bStateService {
             cutOffJoursAvant: this.resolveCutOffJoursAvant(tp),
             cutOffHeure: tp.cutOffHeure,
             reglesCutOff: tp.reglesCutOff,
-            joursDisponibles: tp.joursDisponibles,
+            joursDisponibles: Array.from(new Set<string>(tp.joursDisponibles || [])),
             isArchive: tp.isArchive ?? tp.archive ?? false
           }));
           this.typesPrestationConfigurables.set(mapped);
