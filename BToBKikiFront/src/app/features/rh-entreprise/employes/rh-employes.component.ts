@@ -2,14 +2,14 @@ import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { B2bPeriodFilterComponent, PeriodeFilterChange } from '../../../b2b/shared/b2b-period-filter.component';
+import { PeriodeFilterChange } from '../../../b2b/shared/b2b-period-filter.component';
 import { B2bStateService } from '../../../b2b/shared/b2b-state.service';
 import { EmployeB2B } from '../../../b2b/shared/b2b.models';
 
 @Component({
   selector: 'app-rh-employes',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, B2bPeriodFilterComponent],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './rh-employes.component.html',
   styleUrls: ['../rh-shared.css']
 })
@@ -159,17 +159,19 @@ export class RhEmployesComponent {
       this.b2b.showToast('Veuillez saisir un numéro de téléphone sénégalais valide (ex: +221 77 123 45 67).', 'error');
       return;
     }
-    const taux = Number(val.tauxSubvention);
-    if (isNaN(taux) || taux <= 0 || taux > 100) {
-      this.tauxSubventionError.set('Le taux de subvention doit être strictement supérieur à 0 et inférieur ou égal à 100.');
+    const rawTaux = val.tauxSubvention;
+    const taux = (rawTaux === undefined || rawTaux === null || String(rawTaux).trim() === '') ? NaN : Number(rawTaux);
+    if (isNaN(taux) || !Number.isFinite(taux) || taux < 0 || taux > 100) {
+      this.tauxSubventionError.set('Le taux de subvention doit être compris entre 0% et 100%.');
       return;
     }
+    const tauxArrondi = Math.round(taux);
     this.tauxSubventionError.set('');
     this.b2b.ajouterEmploye({
       ...val,
       telephone: telTrim,
-      tauxSubvention: taux,
-      type: 'SUBVENTIONNE'
+      tauxSubvention: tauxArrondi,
+      type: tauxArrondi > 0 ? 'SUBVENTIONNE' : 'AUTONOME'
     });
     this.showAddEmployeeModal.set(false);
   }

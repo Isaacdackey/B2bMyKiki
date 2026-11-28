@@ -20,12 +20,13 @@
               </h2>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; max-width: 100%; min-width: 0; flex: 1 1 auto; justify-content: flex-end;">
               <button type="button" (click)="ouvrirModalCommandeGroupee()"
                 style="background: #721513; color: #FFFFFF; border: none; border-radius: 9999px; padding: 0.55rem 1.05rem; font-size: 0.8rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap;">
                 <i class="fa-solid fa-people-group"></i> Commande groupée
               </button>
               <app-b2b-period-filter
+                style="max-width: 100%; min-width: 0;"
                 defaultPeriode="JOUR"
                 [referenceDate]="todayIso"
                 (periodChange)="onPeriodeRhChange($event)">
@@ -176,16 +177,16 @@
           </button>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 0.75rem; margin-bottom: 1rem;">
-          <div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
+          <div style="min-width: 0;">
             <label style="font-size: 0.75rem; font-weight: 800; color: #721513; display: block; margin-bottom: 0.3rem;">Intitulé / Service bénéficiaire</label>
             <input type="text" [(ngModel)]="groupeLibelle" placeholder="Ex: Réunion Direction"
-              style="width: 100%; border: 1.5px solid #EDE7DC; border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 0.84rem; box-sizing: border-box;">
+              style="width: 100%; max-width: 100%; min-width: 0; border: 1.5px solid #EDE7DC; border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 0.84rem; box-sizing: border-box;">
           </div>
-          <div>
+          <div style="min-width: 0;">
             <label style="font-size: 0.75rem; font-weight: 800; color: #721513; display: block; margin-bottom: 0.3rem;">Date</label>
             <input type="date" [(ngModel)]="groupeDate"
-              style="width: 100%; border: 1.5px solid #EDE7DC; border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 0.84rem; box-sizing: border-box;">
+              style="display: block; width: 100%; max-width: 100%; min-width: 0; inline-size: 100%; min-inline-size: 0; border: 1.5px solid #EDE7DC; border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 0.84rem; box-sizing: border-box; -webkit-appearance: none; appearance: none;">
           </div>
         </div>
 

@@ -10,19 +10,28 @@
         <div style="background: #FFFFFF; border: 1.5px solid #EDE7DC; border-radius: 16px; padding: 1.25rem 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
           <div>
             <h3 style="margin: 0; font-size: 1.25rem; color: #721513; font-weight: 900; display: flex; align-items: center; gap: 0.5rem;">
-              <i class="fa-solid fa-triangle-exclamation" style="color: #E51D24;"></i> Réclamations & Alertes Retardataires (Cut-off Dépassé)
+              <i class="fa-solid fa-triangle-exclamation" style="color: #E51D24;"></i> Réclamations &amp; Alertes Retardataires (Cut-off Dépassé)
             </h3>
             <p style="margin: 0.35rem 0 0; font-size: 0.82rem; color: #6E5A56;">
               Employés n'ayant pas pu commander avant l'heure limite (Cut-off {{ entreprise().cutOffHeure }}). Débloquez-les pour leur permettre de passer commande aujourd'hui.
             </p>
           </div>
 
-          <span style="background: #FAF5EA; color: #721513; font-weight: 800; font-size: 0.8rem; padding: 0.35rem 0.85rem; border-radius: 9999px; border: 1px solid #E2D5BE;">
-            {{ reclamationsEnAttenteCount() }} demande(s) en attente
-          </span>
+          <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <span style="background: #FAF5EA; color: #721513; font-weight: 800; font-size: 0.8rem; padding: 0.35rem 0.85rem; border-radius: 9999px; border: 1px solid #E2D5BE;">
+              {{ reclamationsEnAttenteCount() }} demande(s) en attente
+            </span>
+            <span style="background: #FFF5F2; color: #C05621; font-weight: 800; font-size: 0.8rem; padding: 0.35rem 0.85rem; border-radius: 9999px; border: 1px solid #F1DCD6;">
+              {{ employesNonCommandesAujourdhui().length }} non commandé(s) aujourd'hui
+            </span>
+          </div>
         </div>
 
         <div class="cuisine-table-card">
+          <div class="cuisine-table-header" style="font-weight: 800; font-size: 0.88rem; color: #721513;">
+            <span><i class="fa-solid fa-envelope-open-text"></i> Demandes de déblocage soumises par les collaborateurs</span>
+            <span style="font-size: 0.76rem; color: #6E5A56; font-weight: 700;">{{ reclamations().length }} demande(s)</span>
+          </div>
           <div class="cuisine-table-wrap">
             <table class="cuisine-table">
               <thead>
@@ -85,10 +94,10 @@
                 }
                 @if (reclamations().length === 0) {
                   <tr>
-                    <td colspan="7" style="padding: 2.5rem 1rem; text-align: center; color: #6E5A56;">
-                      <i class="fa-solid fa-circle-check" style="font-size: 1.75rem; color: #606C38; display: block; margin-bottom: 0.5rem;"></i>
-                      <strong>Aucune réclamation en attente</strong>
-                      <div style="font-size: 0.8rem; margin-top: 0.25rem;">Tous les collaborateurs ont commandé avant l'heure limite (cut-off).</div>
+                    <td colspan="7" style="padding: 2rem 1rem; text-align: center; color: #6E5A56;">
+                      <i class="fa-solid fa-circle-check" style="font-size: 1.5rem; color: #606C38; display: block; margin-bottom: 0.4rem;"></i>
+                      <strong>Aucune réclamation envoyée</strong>
+                      <div style="font-size: 0.8rem; margin-top: 0.2rem;">Vous pouvez débloquer directement ci-dessous les collaborateurs n'ayant pas encore commandé.</div>
                     </td>
                   </tr>
                 }
@@ -97,10 +106,94 @@
           </div>
         </div>
 
-        <!-- MODALE DÉTAIL NOMINATIF D'UNE JOURNÉE DE FACTURATION -->
-                </div>
+        <!-- COLLABORATEURS N'AYANT PAS ENCORE COMMANDÉ AUJOURD'HUI -->
+        <div class="cuisine-table-card">
+          <div class="cuisine-table-header" style="font-weight: 800; font-size: 0.88rem; color: #721513; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.65rem;">
+            <span>
+              <i class="fa-solid fa-user-clock"></i> Collaborateurs n'ayant pas encore commandé aujourd'hui ({{ employesNonCommandesAujourdhui().length }})
+            </span>
+            @if (nonCommandesNonDebloquesCount() > 0) {
+              <button
+                type="button"
+                (click)="debloquerTousLesNonCommandes()"
+                style="min-height: 36px; background: #721513; color: #FFFFFF; border: none; border-radius: 9999px; padding: 0.4rem 0.95rem; font-size: 0.76rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap;">
+                <i class="fa-solid fa-unlock-keyhole"></i> Tout débloquer ({{ nonCommandesNonDebloquesCount() }})
+              </button>
+            }
+          </div>
+          <div class="cuisine-table-wrap">
+            <table class="cuisine-table">
+              <thead>
+                <tr>
+                  <th>Matricule</th>
+                  <th>Collaborateur</th>
+                  <th>Département</th>
+                  <th style="text-align: center;">Subvention</th>
+                  <th style="text-align: center;">Statut Commande</th>
+                  <th style="text-align: center;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (emp of employesNonCommandesAujourdhui(); track emp.id) {
+                  @let debloque = isEmployeDejaDebloque(emp);
+                  <tr>
+                    <td data-label="Matricule" style="white-space: nowrap;">
+                      <span style="font-family: monospace; font-size: 0.78rem; font-weight: 800; color: #721513; background: #FAF5EA; padding: 0.2rem 0.5rem; border-radius: 6px; white-space: nowrap; display: inline-block;">
+                        {{ emp.matricule }}
+                      </span>
+                    </td>
+                    <td data-label="Collaborateur">
+                      <strong style="color: #332724;">{{ emp.prenom }} {{ emp.nom }}</strong>
+                      @if (emp.email) {
+                        <div style="font-size: 0.72rem; color: #6E5A56;">{{ emp.email }}</div>
+                      }
+                    </td>
+                    <td data-label="Département" style="color: #6E5A56;">
+                      {{ emp.departement || 'Général' }}
+                    </td>
+                    <td data-label="Subvention" style="text-align: center;">
+                      <span style="font-size: 0.74rem; font-weight: 800; color: #606C38; background: rgba(96, 108, 56, 0.12); padding: 0.2rem 0.6rem; border-radius: 9999px;">
+                        {{ emp.tauxSubvention }}%
+                      </span>
+                    </td>
+                    <td data-label="Statut Commande" style="text-align: center;">
+                      @if (debloque) {
+                        <span style="background: rgba(96, 108, 56, 0.15); color: #606C38; font-size: 0.75rem; font-weight: 800; padding: 0.25rem 0.75rem; border-radius: 9999px; border: 1px solid #606C38; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">
+                          <i class="fa-solid fa-lock-open"></i> Débloqué
+                        </span>
+                      } @else {
+                        <span style="background: #FEF3C7; color: #92400E; font-size: 0.75rem; font-weight: 800; padding: 0.25rem 0.75rem; border-radius: 9999px; border: 1px solid #FDE68A; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">
+                          <i class="fa-regular fa-clock"></i> Non commandé
+                        </span>
+                      }
+                    </td>
+                    <td data-label="Action" style="text-align: center;">
+                      @if (!debloque) {
+                        <button
+                          type="button"
+                          (click)="debloquerEmployeNonCommande(emp)"
+                          style="min-height: 0; background: #606C38; color: #FFFFFF; border: none; border-radius: 6px; padding: 0.35rem 0.75rem; font-size: 0.74rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; box-shadow: 0 2px 6px rgba(96, 108, 56, 0.25); white-space: nowrap;">
+                          <i class="fa-solid fa-lock-open" style="font-size: 0.75rem;"></i> Débloquer la commande
+                        </button>
+                      } @else {
+                        <span style="font-size: 0.75rem; color: #606C38; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
+                          <i class="fa-solid fa-check"></i> Autorisé à commander
+                        </span>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" style="padding: 2rem 1rem; text-align: center; color: #606C38; font-weight: 700;">
+                      <i class="fa-solid fa-circle-check" style="font-size: 1.5rem; display: block; margin-bottom: 0.4rem;"></i>
+                      Tous les collaborateurs actifs ont déjà passé commande aujourd'hui !
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
   </main>
 </div>
-
-
-

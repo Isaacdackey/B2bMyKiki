@@ -1106,13 +1106,60 @@ export class B2bStateService {
     this.api.debloquerReclamation(reclamationId, this.currentSession().nomComplet || 'Responsable de Site Kiki').subscribe({ error: () => {} });
   }
 
+  // Débloquer directement un employé qui n'a pas encore commandé (même sans réclamation préalable)
+  debloquerEmployeDirect(employe: EmployeB2B) {
+    this.lastMutationAt = Date.now();
+    const today = new Date().toISOString().slice(0, 10);
+    const mat = (employe.matricule || '').trim().toLowerCase();
+    const existante = this.listeReclamations().find(r =>
+      r.date === today &&
+      (r.employeId === employe.id || (!!mat && (r.matricule || '').trim().toLowerCase() === mat))
+    );
+    if (existante) {
+      if (existante.statut !== 'DEBLOQUE') {
+        this.debloquerReclamation(existante.id);
+      }
+      return;
+    }
+
+    const now = new Date();
+    const heure = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const responsable = this.currentSession().nomComplet || 'Responsable de Site Kiki';
+    const nouvelle: ReclamationCutOffB2B = {
+      id: 'rec-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      entrepriseId: this.currentEntreprise().id || (employe as any).entrepriseId || 'ent-001',
+      siteId: employe.siteId,
+      employeId: employe.id,
+      employeNom: `${employe.prenom} ${employe.nom}`.trim(),
+      matricule: employe.matricule,
+      departement: employe.departement,
+      date: today,
+      heureDemande: heure,
+      motif: 'Déblocage direct par le Responsable de Site (non commandé)',
+      statut: 'DEBLOQUE',
+      debloquePar: responsable,
+      debloqueAt: heure
+    };
+    this.listeReclamations.update(list => [nouvelle, ...list]);
+    this.api.createReclamation(nouvelle).subscribe({
+      next: (res) => {
+        const createdId = res?.data?.id || nouvelle.id;
+        this.api.debloquerReclamation(createdId, responsable).subscribe({ error: () => {} });
+      },
+      error: () => {}
+    });
+  }
+
   // Vérifier si un employé est débloqué pour aujourd'hui
   isEmployeDebloqueAujourdhui(employeId: string): boolean {
     const today = new Date().toISOString().slice(0, 10);
     const sessionNom = (this.currentSession()?.nomComplet || '').trim().toLowerCase();
+    const empMat = (this.currentEmploye()?.matricule || this.currentSession()?.matricule || '').trim().toLowerCase();
     return this.listeReclamations().some(r => 
-      (r.employeId === employeId || (!!sessionNom && (r.employeNom || '').trim().toLowerCase() === sessionNom)) && 
-      (r.date === today || r.date === '2026-11-12') && 
+      (r.employeId === employeId ||
+       (!!empMat && (r.matricule || '').trim().toLowerCase() === empMat) ||
+       (!!sessionNom && (r.employeNom || '').trim().toLowerCase() === sessionNom)) && 
+      r.date === today && 
       r.statut === 'DEBLOQUE'
     );
   }

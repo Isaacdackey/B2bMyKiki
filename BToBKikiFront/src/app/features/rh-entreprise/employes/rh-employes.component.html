@@ -23,23 +23,15 @@
           </button>
         </div>
 
-        <!-- Filtres : Recherche stylisée + Filtre de période (même largeur) -->
+        <!-- Barre de recherche uniquement (sans filtre de période) -->
         <div class="rh-emp-toolbar">
-          <div class="rh-emp-search-box">
+          <div class="rh-emp-search-box" style="flex: 1 1 100%; max-width: 100%;">
             <i class="fa-solid fa-magnifying-glass"></i>
             <input
               type="text"
               [ngModel]="searchQuery()"
               (ngModelChange)="searchQuery.set($event); pageEmployes.set(1)"
               placeholder="Rechercher par nom, matricule ou département..." />
-          </div>
-
-          <div class="rh-emp-period-box">
-            <app-b2b-period-filter
-              defaultPeriode="MOIS"
-              referenceDate="2026-11-12"
-              (periodChange)="onPeriodeEmployesChange($event)">
-            </app-b2b-period-filter>
           </div>
         </div>
 
@@ -247,18 +239,19 @@
               <input type="text" [(ngModel)]="newEmp().departement" placeholder="Ex: Finance, Opérations..." style="width: 100%;">
             </div>
             <div>
-              <label style="font-size: 0.75rem; color: #721513; font-weight: 800; display: block; margin-bottom: 0.25rem;">Taux de Subvention Salarié (%) :</label>
-              <select
-                [(ngModel)]="newEmp().tauxSubvention"
-                (ngModelChange)="tauxSubventionError.set('')"
-                style="width: 100%; font-weight: 800; color: #721513; padding: 0.55rem 0.75rem; border-radius: 10px; border: 1.5px solid #EDE7DC; background: #fff;">
-                <option [ngValue]="100">100%</option>
-                <option [ngValue]="75">75%</option>
-                <option [ngValue]="70">70%</option>
-                <option [ngValue]="50">50%</option>
-                <option [ngValue]="25">25%</option>
-                <option [ngValue]="0">0%</option>
-              </select>
+              <label style="font-size: 0.75rem; color: #721513; font-weight: 800; display: block; margin-bottom: 0.25rem;">Taux de Subvention Salarié (0 à 100 %) :</label>
+              <div style="position: relative; display: flex; align-items: center;">
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  [(ngModel)]="newEmp().tauxSubvention"
+                  (ngModelChange)="tauxSubventionError.set('')"
+                  placeholder="Ex: 70 (0 à 100)"
+                  style="width: 100%; font-weight: 800; color: #721513; padding: 0.55rem 2.1rem 0.55rem 0.75rem; border-radius: 10px; border: 1.5px solid #EDE7DC; background: #fff; box-sizing: border-box;" />
+                <span style="position: absolute; right: 0.75rem; font-size: 0.82rem; font-weight: 800; color: #6E5A56; pointer-events: none;">%</span>
+              </div>
               @if (tauxSubventionError()) {
                 <div style="font-size: 0.72rem; color: #DC2626; font-weight: 700; margin-top: 0.25rem;">
                   <i class="fa-solid fa-circle-exclamation"></i> {{ tauxSubventionError() }}

@@ -832,6 +832,12 @@ export class SaEntreprisesComponent {
     if (!telTrim || telTrim === '+221' || !this.REGEX_TEL_SN.test(telTrim)) {
       errs.telephone = 'Veuillez saisir un numéro sénégalais valide (ex: +221 77 123 45 67).';
     }
+    const tauxNum = Number(cur.tauxSubvention);
+    if (isNaN(tauxNum) || !Number.isFinite(tauxNum) || tauxNum < 0 || tauxNum > 100) {
+      this.b2b.showToast('Le taux de subvention doit être compris entre 0% et 100%.', 'error');
+      return;
+    }
+    const tauxValide = Math.round(tauxNum);
 
     this.erreursEmploye.set(errs);
     if (Object.keys(errs).length > 0) {
@@ -851,8 +857,8 @@ export class SaEntreprisesComponent {
       siteId: ent?.id || 'site-1',
       siteNom: ent?.nom || 'Siège',
       departement: cur.departement || 'Général',
-      type: cur.tauxSubvention === 0 ? 'AUTONOME' : 'SUBVENTIONNE',
-      tauxSubvention: cur.tauxSubvention,
+      type: tauxValide === 0 ? 'AUTONOME' : 'SUBVENTIONNE',
+      tauxSubvention: tauxValide,
       actif: true,
       repasConsommesMois: 0,
       montantPrisEnChargeMois: 0

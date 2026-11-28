@@ -1,9 +1,10 @@
-﻿import { Component, ElementRef, OnDestroy, ViewChild, inject, signal, computed } from '@angular/core';
+import { Component, ElementRef, OnDestroy, ViewChild, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import jsQR from 'jsqr';
 import { B2bStateService } from '../../../b2b/shared/b2b-state.service';
+import { generateRealQrMatrix } from '../../../b2b/shared/qr-generator.util';
 
 @Component({
   selector: 'app-cuisine-qr-cantine',
@@ -123,17 +124,21 @@ export class CuisineQrCantineComponent implements OnDestroy {
     }
     const found = this.commandesSite().find(
       c =>
-        c.codeCommande.toUpperCase() === code ||
-        c.matricule.toUpperCase() === code ||
-        code.includes(c.codeCommande.toUpperCase()) ||
-        code.includes(c.matricule.toUpperCase())
+        (c.codeCommande || '').toUpperCase() === code ||
+        ((c as any).qrCode || '').toUpperCase() === code ||
+        (c.matricule || '').toUpperCase() === code ||
+        (!!c.codeCommande && code.includes(c.codeCommande.toUpperCase())) ||
+        (!!c.matricule && code.includes(c.matricule.toUpperCase()))
     );
     if (!found) {
-      this.scanFeedback.set({ ok: false, message: `Aucune commande trouvée pour « ${code} » aujourd'hui.` });
+      this.scanFeedback.set({ ok: false, message: `Aucune commande trouvée pour la référence « ${code} ».` });
       return;
     }
     this.b2b.scannerCommandeSite(found.id);
-    this.scanFeedback.set({ ok: true, message: `Commande ${found.codeCommande} (${found.employeNom}) marquée SCANNÉE !` });
+    this.scanFeedback.set({
+      ok: true,
+      message: `Code QR reconnu : N° ${found.codeCommande} — ${found.employeNom} (${found.platNom}) marquée SCANNÉE !`
+    });
     this.scanCodeInput.set('');
   }
 
@@ -148,9 +153,9 @@ export class CuisineQrCantineComponent implements OnDestroy {
     return `KT-CANTINE-${ent.codeEntreprise || 'TOT'}-${today}`;
   });
 
-  // Matrice 25x25 pour le QR Code Cantine projeté
+  // Matrice ISO/IEC 18004 réelle pour le QR Code Cantine projeté
   qrCantineMatrix = computed(() => {
-    return this.generateQrMatrix(this.qrCantineString());
+    return generateRealQrMatrix(this.qrCantineString());
   });
 
   ouvrirModalProjection() {

@@ -137,4 +137,36 @@ class CommandeServiceTest {
 
         assertThrows(BusinessException.class, () -> commandeService.createCommande(cmd));
     }
+
+    @Test
+    void createCommande_employeAutonomeTauxZeroPeutCommanderQuandIlVeutEtPlusieursFois() {
+        CommandeSiteEntity existanteScannee = CommandeSiteEntity.builder()
+                .id("cmd-1")
+                .codeCommande("CMD-EMP-02-2026-11-28")
+                .entrepriseId("ent-1")
+                .statut("SCANNE")
+                .build();
+
+        when(commandeRepository.findByCodeCommande("CMD-EMP-02-2026-11-28"))
+                .thenReturn(Optional.of(existanteScannee));
+        when(commandeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        CommandeSiteEntity nouvelleCmdAutonome = CommandeSiteEntity.builder()
+                .codeCommande("CMD-EMP-02-2026-11-28")
+                .entrepriseId("ent-1")
+                .categorie("PLAT")
+                .platNom("Burger Kiki")
+                .montantTotal(3000)
+                .partEntreprise(0)
+                .partEmploye(3000)
+                .tauxSubventionApplique(0)
+                .date(LocalDate.now().toString())
+                .matricule("EMP-02")
+                .build();
+
+        CommandeSiteEntity saved = commandeService.createCommande(nouvelleCmdAutonome);
+        assertNotNull(saved.getCodeCommande());
+        assertNotEquals("CMD-EMP-02-2026-11-28", saved.getCodeCommande());
+        assertEquals("EN_COURS", saved.getStatut());
+    }
 }

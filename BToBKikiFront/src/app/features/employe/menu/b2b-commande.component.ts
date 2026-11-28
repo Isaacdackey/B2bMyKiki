@@ -1,10 +1,12 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import jsQR from 'jsqr';
 import { B2bStateService } from '../../../b2b/shared/b2b-state.service';
 import { B2bApiService } from '../../../b2b/shared/b2b-api.service';
 import { AlerteCommandeB2B, PlatB2B } from '../../../b2b/shared/b2b.models';
+import { generateRealQrMatrix } from '../../../b2b/shared/qr-generator.util';
 
 @Component({
   selector: 'app-b2b-commande',
@@ -13,10 +15,22 @@ import { AlerteCommandeB2B, PlatB2B } from '../../../b2b/shared/b2b.models';
   templateUrl: './b2b-commande.component.html',
   styleUrls: ['./b2b-commande.component.css']
 })
-export class B2bCommandeComponent implements OnInit {
+export class B2bCommandeComponent implements OnInit, OnDestroy {
   b2b = inject(B2bStateService);
   private api = inject(B2bApiService);
   alertesCommande = signal<AlerteCommandeB2B[]>([]);
+  @ViewChild('empQrVideo') empQrVideoRef?: ElementRef<HTMLVideoElement>;
+  empCameraActive = signal<boolean>(false);
+  empCameraError = signal<string>('');
+  empScanInput = signal<string>('');
+  codeScanneEmploye = signal<string>('');
+  private empMediaStream: MediaStream | null = null;
+  private empScanRafId: number | null = null;
+  private empScanCanvas: HTMLCanvasElement | null = null;
+
+  ngOnDestroy(): void {
+    this.arreterCameraEmploye();
+  }
 
   ngOnInit(): void {
     const email = this.b2b.currentEmploye().email;
@@ -51,14 +65,85 @@ export class B2bCommandeComponent implements OnInit {
     this.garnitureParPlat.update(map => ({ ...map, [platId]: garniture }));
   }
 
-  validerScanCantine() {
+  validerScanCantine(scannedRaw?: string) {
+    const cmdActuelle = this.derniereCommande() || (this.commandeDuJourActif() ? { id: this.commandeDuJourActif()!.id, qrCode: this.commandeDuJourActif()!.qrCode } : null);
+    const saisie = (scannedRaw || this.empScanInput() || '').trim();
+    const numCommande = cmdActuelle?.id || saisie || this.b2b.currentEmploye().matricule;
+
+    this.codeScanneEmploye.set(numCommande);
     this.scanCantineValide.set(true);
-    const cmdId = this.derniereCommande()?.id;
-    if (cmdId && this.b2b.scannerParQrOuCode(cmdId)) {
+    this.arreterCameraEmploye();
+
+    if (cmdActuelle?.id && this.b2b.scannerParQrOuCode(cmdActuelle.id)) {
+      return;
+    }
+    if (saisie && this.b2b.scannerParQrOuCode(saisie)) {
       return;
     }
     const emp = this.b2b.currentEmploye();
     this.b2b.scannerParQrOuCode(emp.matricule);
+  }
+
+  async demarrerCameraEmploye() {
+    this.empCameraError.set('');
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      this.empCameraError.set('Caméra non disponible sur ce navigateur. Utilisez la validation par numéro ci-dessous.');
+      return;
+    }
+    try {
+      this.empMediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' }
+      });
+      this.empCameraActive.set(true);
+      setTimeout(() => {
+        const video = this.empQrVideoRef?.nativeElement;
+        if (!video || !this.empMediaStream) return;
+        video.srcObject = this.empMediaStream;
+        video.play().catch(() => {});
+        this.boucleScanVideoEmploye();
+      }, 60);
+    } catch {
+      this.empCameraActive.set(false);
+      this.empCameraError.set('Accès caméra refusé ou indisponible. Vous pouvez valider directement avec votre numéro de commande ci-dessous.');
+    }
+  }
+
+  arreterCameraEmploye() {
+    if (this.empScanRafId !== null && typeof cancelAnimationFrame !== 'undefined') {
+      cancelAnimationFrame(this.empScanRafId);
+      this.empScanRafId = null;
+    }
+    if (this.empMediaStream) {
+      this.empMediaStream.getTracks().forEach(t => t.stop());
+      this.empMediaStream = null;
+    }
+    this.empCameraActive.set(false);
+  }
+
+  private boucleScanVideoEmploye() {
+    if (!this.empCameraActive()) return;
+    const video = this.empQrVideoRef?.nativeElement;
+    if (video && video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
+      if (!this.empScanCanvas) {
+        this.empScanCanvas = document.createElement('canvas');
+      }
+      this.empScanCanvas.width = video.videoWidth;
+      this.empScanCanvas.height = video.videoHeight;
+      const ctx = this.empScanCanvas.getContext('2d', { willReadFrequently: true });
+      if (ctx) {
+        ctx.drawImage(video, 0, 0, this.empScanCanvas.width, this.empScanCanvas.height);
+        const imageData = ctx.getImageData(0, 0, this.empScanCanvas.width, this.empScanCanvas.height);
+        const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
+          inversionAttempts: 'dontInvert'
+        });
+        if (decoded && decoded.data) {
+          this.empScanInput.set(decoded.data);
+          this.validerScanCantine(decoded.data);
+          return;
+        }
+      }
+    }
+    this.empScanRafId = requestAnimationFrame(() => this.boucleScanVideoEmploye());
   }
 
   // SÉLECTION DU JOUR POUR COMMANDER TOUTE LA SEMAINE (Lundi à Dimanche)
@@ -149,11 +234,19 @@ export class B2bCommandeComponent implements OnInit {
     this.isAfterCutOff.update(v => !v);
   }
 
+  // Un salarié non conventionné / tauxSubvention = 0 commande quand il veut et autant de fois qu'il veut
+  isEmployeSansSubvention = computed(() => {
+    return this.b2b.modeProfil() === 'AUTONOME' || (this.b2b.currentEmploye().tauxSubvention ?? 0) <= 0;
+  });
+
   // Vérifier si la commande est bloquée par le cut-off (dépend du type de prestation & de la convention)
   isBloqueParCutOff = computed(() => {
     const jour = this.jourSelectionne();
     if (this.isJourPasse(jour)) {
       return true;
+    }
+    if (this.isEmployeSansSubvention()) {
+      return false;
     }
     const ent = this.b2b.currentEntreprise();
     if (ent.cutOffType === 'SANS_CUTOFF') {
@@ -425,13 +518,14 @@ export class B2bCommandeComponent implements OnInit {
   }
 
   fermerQrCodeModal() {
+    this.arreterCameraEmploye();
     this.showQrCodeModal.set(false);
   }
 
-  // Génération du QR Code SVG en direct (haute précision, sans dépendance externe)
+  // Génération du vrai QR Code ISO/IEC 18004 encodant le numéro de commande
   qrMatrix = computed(() => {
-    const data = this.qrDataString() || 'KIKI-B2B-PASS';
-    return this.generateQrMatrix(data);
+    const data = this.derniereCommande()?.id || this.qrDataString() || 'CMD-KIKI';
+    return generateRealQrMatrix(data);
   });
 
   // Helper stock pour le template
@@ -524,11 +618,12 @@ export class B2bCommandeComponent implements OnInit {
     });
 
     const site = this.b2b.siteActuel();
+    const refCode = cmd.codeCommande || cmd.id;
     return {
-      id: cmd.codeCommande || cmd.id,
+      id: refCode,
       dateIso,
       plats: platsReconstitues,
-      qrCode: `KT-${cmd.matricule || emp.matricule}-${site.id}-${dateIso}`,
+      qrCode: refCode,
       prixTotal: cmd.montantTotal ?? ((cmd.partEntreprise ?? 0) + (cmd.partEmploye ?? 0)),
       partEntreprise: cmd.partEntreprise ?? 0,
       partEmploye: cmd.partEmploye ?? 0
@@ -550,8 +645,9 @@ export class B2bCommandeComponent implements OnInit {
     const site = this.b2b.siteActuel();
     const jour = this.jourSelectionne();
     if (cmdJour) {
+      const refCode = cmdJour.id;
       this.derniereCommande.set({
-        id: cmdJour.id,
+        id: refCode,
         date: `${jour} ${this.datesSemaineMap[jour] || ''}`.trim(),
         heureRetrait: this.b2b.creneauLivraison(),
         siteNom: site.nom,
@@ -560,12 +656,13 @@ export class B2bCommandeComponent implements OnInit {
         platNom: cmdJour.plats.find(p => p.categorie === 'PLAT')?.nom,
         dessertNom: cmdJour.plats.find(p => p.categorie === 'DESSERT')?.nom,
         boissonNom: cmdJour.plats.find(p => p.categorie === 'BOISSON')?.nom,
-        qrCode: cmdJour.qrCode,
+        qrCode: refCode,
         prixTotal: cmdJour.prixTotal,
         partEntreprise: cmdJour.partEntreprise,
         partEmploye: cmdJour.partEmploye
       });
-      this.qrDataString.set(cmdJour.qrCode);
+      this.qrDataString.set(refCode);
+      this.codeScanneEmploye.set(refCode);
       this.showQrCodeModal.set(true);
       return;
     }
@@ -584,22 +681,31 @@ export class B2bCommandeComponent implements OnInit {
     const emp = this.b2b.currentEmploye();
     const site = this.b2b.siteActuel();
     const dateIso = this.getDateIsoPourJour(jour);
-    const codeCommande = `CMD-${emp.matricule}-${dateIso}`;
-    const qrCode = `KT-${emp.matricule}-${site.id}-${dateIso}`;
+    const sansSubvention = this.isEmployeSansSubvention();
 
+    let codeCommande = this.commandesSemaine()[jour]?.id || `CMD-${emp.matricule}-${dateIso}`;
     const cmdExistante = this.b2b.listeCommandesSite().find(c => c.codeCommande === codeCommande);
-    if (cmdExistante && (cmdExistante.statut === 'SCANNE' || cmdExistante.statut === 'LIVRE')) {
-      this.b2b.showToast('Vous avez déjà passé et retiré votre commande pour ce jour.', 'error');
-      return;
+    const estDejaRetiree = !!cmdExistante && (cmdExistante.statut === 'SCANNE' || cmdExistante.statut === 'LIVRE');
+
+    if (estDejaRetiree) {
+      if (!sansSubvention) {
+        // Un employé subventionné n'a droit qu'à une seule subvention par jour
+        this.b2b.showToast('Vous avez déjà utilisé votre subvention et retiré votre commande pour ce jour.', 'error');
+        return;
+      }
+      // Un employé non subventionné (taux = 0) peut commander autant de fois qu'il veut : nouvelle référence de commande
+      codeCommande = `CMD-${emp.matricule}-${dateIso}-${Date.now().toString().slice(-4)}`;
     }
 
-    if (this.b2b.modeProfil() === 'SUBVENTIONNE') {
+    const qrCode = codeCommande;
+
+    if (!sansSubvention) {
       this.b2b.choisirPlat(plat);
     }
 
-    const existante = this.commandesSemaine()[jour];
+    const existante = estDejaRetiree ? undefined : this.commandesSemaine()[jour];
     let platsJour = existante ? [...existante.plats] : [];
-    if (this.b2b.modeProfil() === 'SUBVENTIONNE') {
+    if (!sansSubvention) {
       platsJour = platsJour.filter(p => p.categorie !== plat.categorie);
       platsJour.push(plat);
     } else {
@@ -607,10 +713,10 @@ export class B2bCommandeComponent implements OnInit {
       platsJour = deja ? platsJour.filter(p => p.id !== plat.id) : [...platsJour, plat];
     }
 
-    const prixTotal = this.b2b.modeProfil() === 'AUTONOME'
+    const prixTotal = sansSubvention
       ? platsJour.reduce((s, p) => s + (p.prixUnitaire || 0), 0)
       : this.b2b.formuleActuelle().prixForfait;
-    const taux = this.b2b.modeProfil() === 'SUBVENTIONNE' ? (emp.tauxSubvention || 0) : 0;
+    const taux = !sansSubvention ? (emp.tauxSubvention || 0) : 0;
     const partEntreprise = Math.round((prixTotal * taux) / 100);
     const partEmploye = Math.max(0, prixTotal - partEntreprise);
 
@@ -633,7 +739,7 @@ export class B2bCommandeComponent implements OnInit {
       date: `${jour} ${this.datesSemaineMap[jour] || ''}`.trim(),
       heureRetrait: this.b2b.creneauLivraison(),
       siteNom: site.nom,
-      formuleNom: this.b2b.modeProfil() === 'AUTONOME' ? 'À la carte' : this.b2b.formuleActuelle().nom,
+      formuleNom: sansSubvention ? 'À la carte' : this.b2b.formuleActuelle().nom,
       entreeNom: platsJour.find(p => p.categorie === 'ENTREE')?.nom,
       platNom: platsJour.find(p => p.categorie === 'PLAT')?.nom,
       dessertNom: platsJour.find(p => p.categorie === 'DESSERT')?.nom,
@@ -644,6 +750,7 @@ export class B2bCommandeComponent implements OnInit {
       partEmploye
     });
     this.qrDataString.set(qrCode);
+    this.codeScanneEmploye.set(codeCommande);
 
     if (platsJour.length > 0) {
       this.b2b.enregistrerCommandeSite({
@@ -653,6 +760,7 @@ export class B2bCommandeComponent implements OnInit {
         montantTotal: prixTotal,
         partEntreprise,
         partEmploye,
+        tauxSubvention: taux,
         qrCode,
         date: dateIso
       });
@@ -709,14 +817,11 @@ export class B2bCommandeComponent implements OnInit {
         return;
       }
     }
-    const matricule = this.b2b.currentEmploye().matricule;
-    const site = this.b2b.siteActuel();
-    const dateStr = new Date().toISOString().slice(0, 10);
-    const code = `KT-${matricule}-${site.id}-${dateStr}`;
-    this.qrDataString.set(code);
-
     const s = this.b2b.selection();
+    const site = this.b2b.siteActuel();
     const cmdCode = `CMD-B2B-${Date.now().toString().slice(-6)}`;
+    this.qrDataString.set(cmdCode);
+    this.codeScanneEmploye.set(cmdCode);
     const prixTotal = this.b2b.modeProfil() === 'AUTONOME' ? this.b2b.totalPanierAutonome() : this.b2b.formuleActuelle().prixForfait;
     const partEntreprise = this.b2b.partPriseEnChargeEntreprise();
     const partEmploye = this.b2b.resteAPayerEmploye();
@@ -734,7 +839,7 @@ export class B2bCommandeComponent implements OnInit {
       platNom: s.plat?.nom,
       dessertNom: s.dessert?.nom,
       boissonNom: s.boisson?.nom,
-      qrCode: code,
+      qrCode: cmdCode,
       prixTotal,
       partEntreprise,
       partEmploye
@@ -747,7 +852,8 @@ export class B2bCommandeComponent implements OnInit {
       montantTotal: prixTotal,
       partEntreprise,
       partEmploye,
-      qrCode: code
+      tauxSubvention: estNonSub ? 0 : (this.b2b.currentEmploye().tauxSubvention || 0),
+      qrCode: cmdCode
     });
 
     // Pour l'employé non subventionné (0% ou AUTONOME) : règlement obligatoire par Wave

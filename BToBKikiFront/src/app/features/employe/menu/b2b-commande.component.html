@@ -547,6 +547,10 @@
       <div
         style="background: #FAF8F4; border: 1.5px solid #EDE7DC; border-radius: 14px; padding: 0.85rem; margin-bottom: 1rem; text-align: left; font-size: 0.8rem;">
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.3rem;">
+          <span style="color: #6E5A56;">N° Commande / Réf :</span>
+          <strong style="font-family: monospace; color: #721513;">{{ derniereCommande()?.id }}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.3rem;">
           <span style="color: #6E5A56;">Salarié :</span>
           <strong style="color: #332724;">{{ b2b.currentEmploye().prenom }} {{ b2b.currentEmploye().nom }}</strong>
         </div>
@@ -564,7 +568,7 @@
       <!-- Switch Double Option QR Code (Montrer ou Scanner) -->
       <div
         style="display: inline-flex; background: #FAF8F4; border: 1.5px solid #EDE7DC; border-radius: 9999px; padding: 0.2rem; gap: 0.2rem; margin-bottom: 1rem;">
-        <button type="button" (click)="qrMode.set('MONTRER')"
+        <button type="button" (click)="qrMode.set('MONTRER'); arreterCameraEmploye()"
           style="min-height: 0; border: 0; border-radius: 9999px; padding: 0.4rem 0.9rem; font-size: 0.74rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem;"
           [style.background]="qrMode() === 'MONTRER' ? '#721513' : 'transparent'"
           [style.color]="qrMode() === 'MONTRER' ? '#FFFFFF' : '#6E5A56'">
@@ -582,13 +586,13 @@
       <div
         style="background: #FFFFFF; border: 2px solid #EDE7DC; border-radius: 18px; padding: 1.25rem; margin: 0 auto 1.25rem; max-width: 260px; box-shadow: 0 8px 25px rgba(114, 21, 19, 0.08);">
         <div
-          style="display: flex; justify-content: center; align-items: center; margin: 0 auto; background: #FAF8F4; padding: 0.65rem; border-radius: 12px; border: 1px solid #EDE7DC;">
-          <svg viewBox="0 0 25 25" width="160" height="160" shape-rendering="crispEdges">
-            <rect width="25" height="25" fill="#FAF8F4" />
+          style="display: flex; justify-content: center; align-items: center; margin: 0 auto; background: #FFFFFF; padding: 0.65rem; border-radius: 12px; border: 1px solid #EDE7DC;">
+          <svg [attr.viewBox]="'-2 -2 ' + (qrMatrix().length + 4) + ' ' + (qrMatrix().length + 4)" width="175" height="175" shape-rendering="crispEdges">
+            <rect x="-2" y="-2" [attr.width]="qrMatrix().length + 4" [attr.height]="qrMatrix().length + 4" fill="#FFFFFF" />
             @for (row of qrMatrix(); track $index; let r = $index) {
             @for (cell of row; track $index; let c = $index) {
             @if (cell) {
-            <rect [attr.x]="c" [attr.y]="r" width="1" height="1" fill="#721513" />
+            <rect [attr.x]="c" [attr.y]="r" width="1" height="1" fill="#18181B" />
             }
             }
             }
@@ -596,29 +600,62 @@
         </div>
 
         <div style="margin-top: 0.75rem;">
+          <div style="font-size: 0.68rem; color: #6E5A56; font-weight: 700; margin-bottom: 0.2rem;">RÉFÉRENCE COMMANDE ENCODÉE</div>
           <span
-            style="font-family: monospace; font-size: 0.85rem; font-weight: 800; color: #721513; background: #FAF5EA; padding: 0.25rem 0.65rem; border-radius: 6px; border: 1px solid #E2D5BE;">
-            {{ derniereCommande()?.qrCode }}
+            style="font-family: monospace; font-size: 0.85rem; font-weight: 800; color: #721513; background: #FAF5EA; padding: 0.25rem 0.65rem; border-radius: 6px; border: 1px solid #E2D5BE; display: inline-block; word-break: break-all;">
+            {{ derniereCommande()?.id }}
           </span>
         </div>
       </div>
       } @else {
       <div
-        style="background: #FAF8F4; border: 1.5px dashed #C5A880; border-radius: 16px; padding: 1.25rem; margin-bottom: 1.25rem;">
+        style="background: #FAF8F4; border: 1.5px dashed #C5A880; border-radius: 16px; padding: 1.15rem; margin-bottom: 1.25rem;">
         @if (!scanCantineValide()) {
-        <div style="font-size: 2rem; color: #721513; margin-bottom: 0.5rem;"><i class="fa-solid fa-camera"></i></div>
-        <p style="font-size: 0.82rem; color: #6E5A56; margin: 0 0 0.85rem;">
-          Scannez le QR Code du jour affiché à l'entrée du réfectoire pour passer votre plateau à « À livrer ».
-        </p>
-        <button type="button" (click)="validerScanCantine()"
-          style="min-height: 0; padding: 0.55rem 1.15rem; border-radius: 9999px; background: #606C38; color: #FFFFFF; border: none; font-weight: 800; font-size: 0.8rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem;">
-          <i class="fa-solid fa-qrcode"></i> Simuler le scan du QR Cantine
-        </button>
+          @if (!empCameraActive()) {
+            <div style="font-size: 1.8rem; color: #721513; margin-bottom: 0.4rem;"><i class="fa-solid fa-camera"></i></div>
+            <p style="font-size: 0.8rem; color: #6E5A56; margin: 0 0 0.75rem;">
+              Scannez le QR Code affiché à la cantine avec votre caméra pour valider votre commande <strong>{{ derniereCommande()?.id }}</strong>.
+            </p>
+            <button type="button" (click)="demarrerCameraEmploye()"
+              style="min-height: 38px; padding: 0.5rem 1.1rem; border-radius: 9999px; background: #721513; color: #FFFFFF; border: none; font-weight: 800; font-size: 0.78rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; margin-bottom: 0.75rem;">
+              <i class="fa-solid fa-camera"></i> Activer la caméra pour scanner
+            </button>
+          } @else {
+            <div style="position: relative; max-width: 280px; margin: 0 auto 0.75rem; border-radius: 14px; overflow: hidden; border: 2px solid #721513; background: #18181B;">
+              <video #empQrVideo autoplay playsinline muted style="width: 100%; display: block; aspect-ratio: 4 / 3; object-fit: cover;"></video>
+              <div style="position: absolute; inset: 18%; border: 2px dashed rgba(255, 255, 255, 0.85); border-radius: 10px; pointer-events: none;"></div>
+              <button type="button" (click)="arreterCameraEmploye()"
+                style="position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.65); color: #FFFFFF; border: none; border-radius: 8px; padding: 0.25rem 0.55rem; font-size: 0.7rem; font-weight: 700; cursor: pointer;">
+                <i class="fa-solid fa-stop"></i> Arrêter
+              </button>
+            </div>
+          }
+
+          @if (empCameraError()) {
+            <div style="color: #DC2626; font-size: 0.74rem; font-weight: 700; margin-bottom: 0.65rem;">
+              {{ empCameraError() }}
+            </div>
+          }
+
+          <div style="display: flex; gap: 0.45rem; margin-top: 0.35rem;">
+            <input type="text" [ngModel]="empScanInput() || derniereCommande()?.id" (ngModelChange)="empScanInput.set($event)"
+              placeholder="N° de commande ou code cantine"
+              style="flex: 1; min-width: 0; border: 1.5px solid #E2D5BE; border-radius: 10px; padding: 0.45rem 0.65rem; font-size: 0.78rem; font-weight: 700; font-family: monospace; background: #FFFFFF; box-sizing: border-box;">
+            <button type="button" (click)="validerScanCantine()"
+              style="min-height: 38px; padding: 0.45rem 0.9rem; border-radius: 10px; background: #606C38; color: #FFFFFF; border: none; font-weight: 800; font-size: 0.78rem; cursor: pointer; white-space: nowrap;">
+              <i class="fa-solid fa-qrcode"></i> Valider
+            </button>
+          </div>
         } @else {
         <div style="font-size: 2rem; color: #606C38; margin-bottom: 0.4rem;"><i class="fa-solid fa-circle-check"></i>
         </div>
-        <strong style="color: #606C38; font-size: 0.92rem;">QR Cantine scanné !</strong>
-        <p style="font-size: 0.78rem; color: #6E5A56; margin: 0.3rem 0 0;">Votre commande est passée à « À livrer » au
+        <strong style="color: #606C38; font-size: 0.92rem;">QR Code scanné avec succès !</strong>
+        <div style="margin: 0.45rem 0;">
+          <span style="font-family: monospace; font-size: 0.82rem; font-weight: 800; color: #721513; background: #FFFFFF; padding: 0.25rem 0.65rem; border-radius: 6px; border: 1px solid #E2D5BE; display: inline-block;">
+            Réf. {{ codeScanneEmploye() || derniereCommande()?.id }}
+          </span>
+        </div>
+        <p style="font-size: 0.78rem; color: #6E5A56; margin: 0.25rem 0 0;">Votre commande est passée à « Scannée / À livrer » au
           comptoir.</p>
         }
       </div>

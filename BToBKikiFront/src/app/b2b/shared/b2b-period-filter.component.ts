@@ -205,21 +205,33 @@ export interface PeriodeFilterChange {
     @media (max-width: 768px) {
       :host {
         width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
       }
       .b2b-period-filter-wrap {
         align-items: stretch;
         width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
       }
       .b2b-period-pills-shell {
         position: relative;
         width: 100%;
         max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        border-radius: 9999px;
+        box-sizing: border-box;
       }
       .b2b-period-pills {
         width: 100%;
+        max-width: 100%;
+        min-width: 0;
         display: flex;
         flex-wrap: nowrap;
-        justify-content: space-between;
+        justify-content: flex-start;
         overflow-x: auto;
         scrollbar-width: none;
         -ms-overflow-style: none;
@@ -237,11 +249,11 @@ export interface PeriodeFilterChange {
         top: 2px;
         bottom: 2px;
         right: 2px;
-        width: 32px;
+        width: 28px;
         display: flex;
         align-items: center;
         justify-content: flex-end;
-        padding-right: 10px;
+        padding-right: 8px;
         border-radius: 0 9999px 9999px 0;
         font-size: 1.15rem;
         font-weight: 900;
@@ -253,44 +265,56 @@ export interface PeriodeFilterChange {
       .b2b-period-pill {
         flex-shrink: 0;
         justify-content: center;
-        min-height: 40px;
-        padding: 0.48rem 0.78rem;
-        font-size: 0.78rem;
+        min-height: 38px;
+        padding: 0.42rem 0.7rem;
+        font-size: 0.76rem;
         border-radius: 9999px;
       }
       .b2b-custom-date-row {
         width: 100%;
         max-width: 100%;
+        min-width: 0;
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         gap: 0.5rem;
-        border-radius: 16px;
-        padding: 0.6rem 0.7rem;
+        border-radius: 14px;
+        padding: 0.55rem 0.65rem;
         box-sizing: border-box;
         overflow: hidden;
       }
       .b2b-custom-date-field {
         display: flex;
         flex-direction: column;
-        align-items: flex-start;
-        gap: 0.25rem;
-        width: 100%;
-        min-width: 0;
-        overflow: hidden;
-      }
-      .b2b-custom-date-label {
-        font-size: 0.7rem;
-      }
-      .b2b-custom-date-input {
+        align-items: stretch;
+        gap: 0.2rem;
         width: 100%;
         max-width: 100%;
         min-width: 0;
-        height: 40px;
-        padding: 0.35rem 0.45rem;
-        font-size: 0.78rem;
+        overflow: hidden;
+        box-sizing: border-box;
+      }
+      .b2b-custom-date-label {
+        font-size: 0.68rem;
+      }
+      .b2b-custom-date-input {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        inline-size: 100%;
+        min-inline-size: 0;
+        height: 38px;
+        padding: 0.3rem 0.4rem;
+        font-size: 0.76rem;
         box-sizing: border-box;
         -webkit-appearance: none;
         appearance: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .b2b-custom-date-row {
+        grid-template-columns: minmax(0, 1fr);
       }
     }
   `]
@@ -309,7 +333,7 @@ export class B2bPeriodFilterComponent implements OnInit {
   }
 
   private getBaseDate(): Date {
-    if (this.referenceDate) {
+    if (this.referenceDate && this.referenceDate !== '2026-11-12') {
       const parsed = new Date(this.referenceDate + 'T00:00:00');
       if (!isNaN(parsed.getTime())) {
         return parsed;

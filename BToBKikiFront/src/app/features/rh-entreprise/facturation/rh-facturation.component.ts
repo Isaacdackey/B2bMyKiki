@@ -57,27 +57,29 @@ export class RhFacturationComponent {
     return this.b2b.currentEntreprise().sites.find(s => s.id === this.selectedSiteId()) || this.b2b.currentEntreprise().sites[0];
   });
 
-  // Commandes filtrées pour l'entreprise selon les 3 statuts stricts : EN_COURS -> SCANNE -> LIVRE
+  // Lignes de facturation filtrées pour l'entreprise sur la période sélectionnée
   lignesFacturationFiltrees = computed(() => {
     const debut = this.factureDateDebut();
     const fin = this.factureDateFin();
+    const entId = this.b2b.currentEntreprise().id;
 
-    return this.b2b.lignesFacturationEntreprise().filter(ligne => {
+    return this.b2b.lignesFacturationEntreprise().filter((ligne: any) => {
+      const matchEnt = !ligne.entrepriseId || !entId || ligne.entrepriseId === entId;
       const matchDate = (!debut || ligne.date >= debut) && (!fin || ligne.date <= fin);
-      return matchDate;
+      return matchEnt && matchDate;
     });
   });
 
   totalPlatsLivresMoisEnCours = computed(() => {
-    return this.b2b.lignesFacturationEntreprise().reduce((acc, l) => acc + l.nbPlatsLivres, 0);
+    return this.lignesFacturationFiltrees().reduce((acc, l) => acc + (l.nbPlatsLivres || 0), 0);
   });
 
   totalMontantFactureMoisEnCours = computed(() => {
-    return this.b2b.lignesFacturationEntreprise().reduce((acc, l) => acc + l.montantTotal, 0);
+    return this.lignesFacturationFiltrees().reduce((acc, l) => acc + (l.montantTotal || 0), 0);
   });
 
   totalMontantEntrepriseMoisEnCours = computed(() => {
-    return this.b2b.lignesFacturationEntreprise().reduce((acc, l) => acc + l.montantPartEntreprise, 0);
+    return this.lignesFacturationFiltrees().reduce((acc, l) => acc + (l.montantPartEntreprise || 0), 0);
   });
 
   // Employés pris en charge (taux subvention > 0)

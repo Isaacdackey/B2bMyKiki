@@ -216,25 +216,34 @@
         </div>
 
         @if (!modeSansCompte()) {
-          <div style="margin-bottom: 1rem;">
-            <label style="font-size: 0.75rem; font-weight: 800; color: #721513; display: block; margin-bottom: 0.35rem;">
-              Rechercher par nom ou matricule / code
-            </label>
-            <input type="text" [(ngModel)]="rechercheEmploye" placeholder="Ex: Babacar, TOT-9842..."
-              style="width: 100%; border: 1.5px solid #EDE7DC; border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 0.84rem; box-sizing: border-box; margin-bottom: 0.6rem;">
-            <div style="max-height: 170px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem;">
-              @for (emp of employesFiltres(); track emp.id) {
-                <button type="button" (click)="employeSelectionne.set(emp)"
-                  [style.background]="employeSelectionne()?.id === emp.id ? '#FFF5F2' : '#FAF8F4'"
-                  [style.border-color]="employeSelectionne()?.id === emp.id ? '#721513' : '#EDE7DC'"
-                  style="width: 100%; text-align: left; border: 1.5px solid; border-radius: 10px; padding: 0.55rem 0.75rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
-                  <span>
-                    <strong style="color: #2C1810; font-size: 0.84rem;">{{ emp.prenom }} {{ emp.nom }}</strong>
-                    <span style="display: block; font-size: 0.72rem; color: #6E5A56;">{{ emp.matricule }} • {{ emp.departement }}</span>
-                  </span>
-                  <span style="font-size: 0.72rem; font-weight: 800; color: #606C38;">{{ emp.tauxSubvention }}%</span>
-                </button>
-              }
+          <div style="margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.65rem;">
+            <div>
+              <label style="font-size: 0.75rem; font-weight: 800; color: #721513; display: block; margin-bottom: 0.3rem;">
+                Filtrer par nom ou matricule
+              </label>
+              <div style="position: relative; display: flex; align-items: center;">
+                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 0.75rem; color: #721513; font-size: 0.8rem; pointer-events: none;"></i>
+                <input type="text" [ngModel]="rechercheEmploye()" (ngModelChange)="onRechercheEmployeChange($event)" placeholder="Tapez un nom ou matricule pour filtrer le sélecteur..."
+                  style="width: 100%; border: 1.5px solid #EDE7DC; border-radius: 10px; padding: 0.55rem 0.75rem 0.55rem 2.15rem; font-size: 0.84rem; box-sizing: border-box;">
+              </div>
+            </div>
+            <div>
+              <label style="font-size: 0.75rem; font-weight: 800; color: #721513; display: block; margin-bottom: 0.3rem;">
+                Sélectionner l'employé ({{ employesFiltres().length }} trouvé{{ employesFiltres().length > 1 ? 's' : '' }})
+              </label>
+              <select
+                [ngModel]="employeSelectionne()?.id || ''"
+                (ngModelChange)="onSelectEmployeIdChange($event)"
+                style="width: 100%; border: 1.5px solid #EDE7DC; border-radius: 10px; padding: 0.6rem 0.75rem; font-size: 0.84rem; font-weight: 700; color: #2C1810; background: #FAF8F4; box-sizing: border-box;">
+                @if (employesFiltres().length === 0) {
+                  <option value="" disabled>Aucun collaborateur ne correspond à « {{ rechercheEmploye() }} »</option>
+                }
+                @for (emp of employesFiltres(); track emp.id) {
+                  <option [value]="emp.id">
+                    {{ emp.prenom }} {{ emp.nom }} — {{ emp.matricule }} ({{ emp.departement }} • Subv. {{ emp.tauxSubvention }}%)
+                  </option>
+                }
+              </select>
             </div>
           </div>
         } @else {

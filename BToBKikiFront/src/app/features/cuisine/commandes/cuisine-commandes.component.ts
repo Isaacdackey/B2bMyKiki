@@ -81,18 +81,41 @@ export class CuisineCommandesComponent {
   employesFiltres = computed(() => {
     const q = this.rechercheEmploye().trim().toLowerCase();
     const entId = this.entreprise().id;
-    const list = this.b2b.listeEmployes().filter(e => !e.siteId || e.siteId === entId || true);
+    const siteIds = new Set((this.entreprise().sites || []).map(s => s.id));
+    const all = this.b2b.listeEmployes().filter(e => e.actif);
+    const byEnt = all.filter(e => siteIds.has(e.siteId) || (e as any).entrepriseId === entId || e.siteId === entId);
+    const list = byEnt.length > 0 ? byEnt : all;
     if (!q) return list;
     return list.filter(e =>
       `${e.prenom} ${e.nom}`.toLowerCase().includes(q) ||
-      e.matricule.toLowerCase().includes(q)
+      `${e.nom} ${e.prenom}`.toLowerCase().includes(q) ||
+      (e.matricule || '').toLowerCase().includes(q)
     );
   });
+
+  onRechercheEmployeChange(val: string) {
+    this.rechercheEmploye.set(val);
+    const filtres = this.employesFiltres();
+    if (filtres.length > 0) {
+      const current = this.employeSelectionne();
+      if (!current || !filtres.some(e => e.id === current.id)) {
+        this.employeSelectionne.set(filtres[0]);
+      }
+    } else {
+      this.employeSelectionne.set(null);
+    }
+  }
+
+  onSelectEmployeIdChange(empId: string) {
+    const found = this.employesFiltres().find(e => e.id === empId) || this.b2b.listeEmployes().find(e => e.id === empId) || null;
+    this.employeSelectionne.set(found);
+  }
 
   ouvrirModalCommandeEmploye() {
     this.modeSansCompte.set(false);
     this.rechercheEmploye.set('');
-    this.employeSelectionne.set(null);
+    const firstEmp = this.employesFiltres()[0] || null;
+    this.employeSelectionne.set(firstEmp);
     this.inviteNom.set('');
     this.inviteMatricule.set('');
     this.quantiteProxy.set(1);

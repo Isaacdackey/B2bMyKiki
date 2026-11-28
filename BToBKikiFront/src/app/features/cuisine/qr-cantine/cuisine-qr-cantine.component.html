@@ -49,12 +49,12 @@
           <!-- CARTE DU QR CODE BIEN CALIBRÉE ET LISIBLE -->
           <div style="background: #FAF8F4; border: 2.5px solid #721513; border-radius: 22px; padding: 1.5rem; max-width: 320px; margin: 0 auto 1.25rem; box-shadow: 0 8px 25px rgba(114, 21, 19, 0.1);">
             <div style="display: flex; justify-content: center; align-items: center; margin: 0 auto; background: #FFFFFF; padding: 0.85rem; border-radius: 16px; border: 1px solid #EDE7DC;">
-              <svg viewBox="0 0 25 25" width="215" height="215" shape-rendering="crispEdges">
-                <rect width="25" height="25" fill="#FFFFFF"/>
+              <svg [attr.viewBox]="'-2 -2 ' + (qrCantineMatrix().length + 4) + ' ' + (qrCantineMatrix().length + 4)" width="215" height="215" shape-rendering="crispEdges">
+                <rect x="-2" y="-2" [attr.width]="qrCantineMatrix().length + 4" [attr.height]="qrCantineMatrix().length + 4" fill="#FFFFFF"/>
                 @for (row of qrCantineMatrix(); track $index; let r = $index) {
                   @for (cell of row; track $index; let c = $index) {
                     @if (cell) {
-                      <rect [attr.x]="c" [attr.y]="r" width="1" height="1" fill="#721513"/>
+                      <rect [attr.x]="c" [attr.y]="r" width="1" height="1" fill="#18181B"/>
                     }
                   }
                 }

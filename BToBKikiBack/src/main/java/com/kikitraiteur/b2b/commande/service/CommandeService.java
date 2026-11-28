@@ -62,7 +62,11 @@ public class CommandeService {
         boolean isProxyOrGroup = cmd.getCodeCommande() != null
                 && (cmd.getCodeCommande().startsWith("CMD-SITE-") || cmd.getCodeCommande().startsWith("GRP-"));
 
-        if (!isProxyOrGroup && cmd.getEntrepriseId() != null) {
+        boolean isAutonomeSansSubvention = (cmd.getTauxSubventionApplique() != null && cmd.getTauxSubventionApplique() <= 0)
+                || ((cmd.getPartEntreprise() == null || cmd.getPartEntreprise() == 0)
+                    && cmd.getPartEmploye() != null && cmd.getPartEmploye() > 0);
+
+        if (!isProxyOrGroup && !isAutonomeSansSubvention && cmd.getEntrepriseId() != null) {
             entrepriseRepository.findById(cmd.getEntrepriseId()).ifPresent(ent -> {
                 validerReglesConvention(ent, cmd);
             });
@@ -72,13 +76,32 @@ public class CommandeService {
             var existingOpt = commandeRepository.findByCodeCommande(cmd.getCodeCommande());
             if (existingOpt.isPresent()) {
                 CommandeSiteEntity existing = existingOpt.get();
+                boolean dejaRetiree = "SCANNE".equalsIgnoreCase(existing.getStatut())
+                        || "LIVRE".equalsIgnoreCase(existing.getStatut());
+
+                if (dejaRetiree) {
+                    if (isAutonomeSansSubvention) {
+                        // Un employé non subventionné (0%) peut commander autant de fois qu'il veut
+                        String newCode = cmd.getCodeCommande() + "-" + (System.currentTimeMillis() % 10000);
+                        cmd.setId("cmd-" + System.currentTimeMillis());
+                        cmd.setCodeCommande(newCode);
+                        cmd.setQrCode(newCode);
+                        cmd.setStatut("EN_COURS");
+                        return commandeRepository.save(cmd);
+                    }
+                    throw new BusinessException("Vous avez déjà utilisé votre subvention et retiré votre commande pour cette journée.");
+                }
+
                 existing.setPlatNom(cmd.getPlatNom());
                 existing.setCategorie(cmd.getCategorie());
                 existing.setMontantTotal(cmd.getMontantTotal());
                 existing.setPartEntreprise(cmd.getPartEntreprise());
                 existing.setPartEmploye(cmd.getPartEmploye());
                 existing.setHeure(cmd.getHeure());
-                throw new BusinessException("Vous avez déjà passé une commande pour cette journée.");
+                if (cmd.getQrCode() != null && !cmd.getQrCode().isBlank()) {
+                    existing.setQrCode(cmd.getQrCode());
+                }
+                return commandeRepository.save(existing);
             }
         }
 

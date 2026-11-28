@@ -39,7 +39,14 @@ public class EmployeService {
     private static final String REGEX_EMAIL = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$";
     private static final String REGEX_MATRICULE = "^[A-Z0-9-]{3,20}$";
 
+    private void validerTauxSubvention(Integer taux) {
+        if (taux == null || taux < 0 || taux > 100) {
+            throw new BusinessException("Le taux de subvention doit être compris entre 0% et 100%.");
+        }
+    }
+
     public EmployeEntity create(EmployeEntity emp) {
+        validerTauxSubvention(emp.getTauxSubvention());
         if (emp.getEmail() != null && !emp.getEmail().isBlank() && !emp.getEmail().trim().matches(REGEX_EMAIL)) {
             throw new BusinessException("Adresse email invalide.");
         }
@@ -109,6 +116,10 @@ public class EmployeService {
 
     public List<EmployeEntity> importBatch(List<EmployeEntity> employes) {
         for (EmployeEntity emp : employes) {
+            if (emp.getTauxSubvention() == null) {
+                emp.setTauxSubvention(0);
+            }
+            validerTauxSubvention(emp.getTauxSubvention());
             if (emp.getId() == null || emp.getId().isBlank()) {
                 emp.setId("emp-" + System.nanoTime());
             }
@@ -121,6 +132,7 @@ public class EmployeService {
     }
 
     public EmployeEntity updateTauxSubvention(String id, Integer taux) {
+        validerTauxSubvention(taux);
         EmployeEntity emp = employeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employé introuvable : " + id));
         emp.setTauxSubvention(taux);

@@ -230,14 +230,16 @@
 
         <div style="display: flex; flex-direction: column; gap: 0.55rem; overflow-y: auto; flex: 1; min-height: 0; padding-right: 0.2rem;">
           @for (emp of employesNonCommandes(); track emp.id) {
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; background: #FAF8F4; border: 1px solid #EDE7DC; border-radius: 12px; padding: 0.7rem 0.9rem; flex-wrap: wrap;">
-              <div style="min-width: 0;">
+            <div class="rh-relance-row" style="display: flex; flex-direction: column; align-items: stretch; gap: 0.45rem; background: #FAF8F4; border: 1px solid #EDE7DC; border-radius: 12px; padding: 0.7rem 0.9rem;">
+              <div style="min-width: 0; width: 100%;">
                 <div style="font-weight: 800; color: #332724; font-size: 0.88rem;">{{ emp.prenom }} {{ emp.nom }}</div>
-                <div style="font-size: 0.75rem; color: #6E5A56;">{{ emp.matricule }} • {{ emp.email || 'Pas d’email' }}</div>
+                <div style="font-size: 0.75rem; color: #6E5A56; word-break: break-all;">{{ emp.matricule }} • {{ emp.email || 'Pas d’email' }}</div>
               </div>
-              <button type="button" class="rh-btn-relance" [disabled]="envoiRelanceEnCours() || !emp.email" (click)="relancerIndividuel(emp)">
-                <i class="fa-solid fa-paper-plane"></i> Relancer
-              </button>
+              <div style="display: flex; justify-content: flex-end; width: 100%;">
+                <button type="button" class="rh-btn-relance" style="margin-left: auto;" [disabled]="envoiRelanceEnCours() || !emp.email" (click)="relancerIndividuel(emp)">
+                  <i class="fa-solid fa-paper-plane"></i> Relancer
+                </button>
+              </div>
             </div>
           } @empty {
             <div style="padding: 2rem 1rem; text-align: center; color: #606C38; font-weight: 800;">
