@@ -2,8 +2,8 @@ name: Keep Alive Render
 
 on:
   schedule:
-    # Ping toutes les 10 minutes (Render s'endort après 15 min d'inactivité)
-    - cron: '*/10 * * * *'
+    # Ping toutes les 5 minutes (intervalle minimum GitHub Actions ; Render s'endort après 15 min)
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 jobs:
