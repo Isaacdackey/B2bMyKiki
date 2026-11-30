@@ -191,6 +191,17 @@ public class CommandeService {
 
     public CommandeSiteEntity scannerCommande(String id) {
         CommandeSiteEntity cmd = findByIdOrCode(id);
+        String today = LocalDate.now().toString();
+        if (cmd.getDate() != null && !cmd.getDate().isBlank() && !today.equals(cmd.getDate())) {
+            throw new BusinessException("Ce QR Code correspond à la date du " + cmd.getDate() + " et ne peut pas être scanné aujourd'hui.");
+        }
+        if ("LIVRE".equalsIgnoreCase(cmd.getStatut())) {
+            throw new BusinessException("Cette commande a déjà été livrée.");
+        }
+        if ("SCANNE".equalsIgnoreCase(cmd.getStatut())) {
+            String heure = cmd.getScanneAt() != null ? (" à " + cmd.getScanneAt()) : "";
+            throw new BusinessException("Cette commande a déjà été scannée au réfectoire" + heure + ".");
+        }
         cmd.setStatut("SCANNE");
         cmd.setScanneAt(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
         return commandeRepository.save(cmd);

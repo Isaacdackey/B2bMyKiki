@@ -1,5 +1,6 @@
 package com.kikitraiteur.b2b.client.web;
 
+import com.kikitraiteur.b2b.auth.entity.UserEntity;
 import com.kikitraiteur.b2b.auth.security.AccessGuard;
 import com.kikitraiteur.b2b.commande.data.entity.CommandeSiteEntity;
 import com.kikitraiteur.b2b.commande.service.CommandeService;
@@ -7,6 +8,7 @@ import com.kikitraiteur.b2b.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -43,7 +45,18 @@ public class CommandeController {
     @Operation(summary = "Scanner le QR Code d'une commande", description = "Passe le statut de la commande à SCANNE (À livrer au comptoir).")
     @PatchMapping("/{id}/scanner")
     public ApiResponse<CommandeSiteEntity> scanner(@PathVariable String id) {
-        guard.assertEntreprise(commandeService.findByIdOrCode(id).getEntrepriseId());
+        CommandeSiteEntity cmd = commandeService.findByIdOrCode(id);
+        guard.assertEntreprise(cmd.getEntrepriseId());
+        UserEntity me = guard.currentUser();
+        if (guard.isSalarie(me)) {
+            boolean matchMatricule = me.getMatricule() != null && cmd.getMatricule() != null
+                    && me.getMatricule().equalsIgnoreCase(cmd.getMatricule());
+            boolean matchNom = me.getNomComplet() != null && cmd.getEmployeNom() != null
+                    && me.getNomComplet().equalsIgnoreCase(cmd.getEmployeNom());
+            if (!matchMatricule && !matchNom) {
+                throw new AccessDeniedException("Vous ne pouvez scanner que votre propre commande.");
+            }
+        }
         return ApiResponse.ok("QR Cantine scanné", commandeService.scannerCommande(id));
     }
 

@@ -5,6 +5,7 @@ import { RouterModule } from '@angular/router';
 import { B2bPeriodFilterComponent, PeriodeFilterChange } from '../../../b2b/shared/b2b-period-filter.component';
 import { B2bStateService } from '../../../b2b/shared/b2b-state.service';
 import { CommandeHistoriqueB2B } from '../../../b2b/shared/b2b.models';
+import { generateRealQrMatrix } from '../../../b2b/shared/qr-generator.util';
 
 @Component({
   selector: 'app-b2b-commandes-liste',
@@ -461,7 +462,7 @@ export class B2bCommandesListeComponent {
   ouvrirQr(cmd: CommandeHistoriqueB2B) {
     this.qrMode.set('MONTRER');
     this.scanValide.set(false);
-    this.qrMatrix.set(this.buildQrMatrix(`${cmd.id}-${cmd.matricule}-${cmd.date}`));
+    this.qrMatrix.set(generateRealQrMatrix(cmd.id));
     this.commandeQr.set(cmd);
   }
 
@@ -469,38 +470,5 @@ export class B2bCommandesListeComponent {
     this.b2b.scannerParQrOuCode(cmd.id);
     this.scanValide.set(true);
     this.commandeQr.set({ ...cmd, statut: 'EN_PREPARATION' });
-  }
-
-  private buildQrMatrix(seed: string): boolean[][] {
-    const size = 25;
-    const grid: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
-    const drawFinder = (r0: number, c0: number) => {
-      for (let r = 0; r < 7; r++) {
-        for (let c = 0; c < 7; c++) {
-          const border = r === 0 || r === 6 || c === 0 || c === 6;
-          const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-          grid[r0 + r][c0 + c] = border || center;
-        }
-      }
-    };
-    drawFinder(0, 0);
-    drawFinder(0, size - 7);
-    drawFinder(size - 7, 0);
-    let h = 2166136261;
-    for (let i = 0; i < seed.length; i++) {
-      h ^= seed.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        const inFinder = (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8);
-        if (!inFinder) {
-          h ^= r * 31 + c * 17;
-          h = Math.imul(h, 16777619);
-          grid[r][c] = (h >>> 0) % 2 === 0;
-        }
-      }
-    }
-    return grid;
   }
 }

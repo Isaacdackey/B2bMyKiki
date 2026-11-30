@@ -122,7 +122,8 @@ export class CuisineQrCantineComponent implements OnDestroy {
       this.scanFeedback.set({ ok: false, message: 'Veuillez scanner ou saisir un code commande / matricule.' });
       return;
     }
-    const found = this.commandesSite().find(
+    const today = new Date().toISOString().slice(0, 10);
+    const matches = this.commandesSite().filter(
       c =>
         (c.codeCommande || '').toUpperCase() === code ||
         ((c as any).qrCode || '').toUpperCase() === code ||
@@ -130,10 +131,28 @@ export class CuisineQrCantineComponent implements OnDestroy {
         (!!c.codeCommande && code.includes(c.codeCommande.toUpperCase())) ||
         (!!c.matricule && code.includes(c.matricule.toUpperCase()))
     );
+    const found =
+      matches.find(c => c.date === today && c.statut === 'EN_COURS') ||
+      matches.find(c => c.date === today) ||
+      matches[0];
+
     if (!found) {
       this.scanFeedback.set({ ok: false, message: `Aucune commande trouvée pour la référence « ${code} ».` });
       return;
     }
+    if (found.date && found.date !== today) {
+      this.scanFeedback.set({ ok: false, message: `La commande ${found.codeCommande} concerne le ${found.date} (pas aujourd'hui).` });
+      return;
+    }
+    if (found.statut === 'LIVRE') {
+      this.scanFeedback.set({ ok: false, message: `La commande ${found.codeCommande} de ${found.employeNom} a déjà été livrée.` });
+      return;
+    }
+    if (found.statut === 'SCANNE') {
+      this.scanFeedback.set({ ok: false, message: `La commande ${found.codeCommande} de ${found.employeNom} est déjà scannée (en attente de remise).` });
+      return;
+    }
+
     this.b2b.scannerCommandeSite(found.id);
     this.scanFeedback.set({
       ok: true,
@@ -171,61 +190,5 @@ export class CuisineQrCantineComponent implements OnDestroy {
     const entId = this.entreprise().id;
     return this.b2b.listeCommandesSite().filter(c => c.entrepriseId === entId);
   });
-
-  // Génération de QR Code SVG Haute Précision
-  private generateQrMatrix(text: string): boolean[][] {
-    const size = 25;
-    const matrix: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
-    
-    const addFinder = (row: number, col: number) => {
-      for (let r = 0; r < 7; r++) {
-        for (let c = 0; c < 7; c++) {
-          if (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) {
-            matrix[row + r][col + c] = true;
-          }
-        }
-      }
-    };
-
-    addFinder(0, 0);
-    addFinder(0, size - 7);
-    addFinder(size - 7, 0);
-
-    for (let i = 8; i < size - 8; i++) {
-      matrix[6][i] = (i % 2 === 0);
-      matrix[i][6] = (i % 2 === 0);
-    }
-
-    const alignR = 18, alignC = 18;
-    for (let r = -2; r <= 2; r++) {
-      for (let c = -2; c <= 2; c++) {
-        if (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) {
-          matrix[alignR + r][alignC + c] = true;
-        }
-      }
-    }
-
-    let hash = 0;
-    for (let i = 0; i < text.length; i++) {
-      hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0;
-    }
-
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        const inFinder1 = r < 8 && c < 8;
-        const inFinder2 = r < 8 && c >= size - 8;
-        const inFinder3 = r >= size - 8 && c < 8;
-        const inTiming = r === 6 || c === 6;
-        const inAlign = Math.abs(r - alignR) <= 2 && Math.abs(c - alignC) <= 2;
-
-        if (!inFinder1 && !inFinder2 && !inFinder3 && !inTiming && !inAlign) {
-          const bit = (Math.sin(hash + r * 13 + c * 37) * 10000) % 1;
-          matrix[r][c] = Math.abs(bit) > 0.48;
-        }
-      }
-    }
-
-    return matrix;
-  }
 }
 

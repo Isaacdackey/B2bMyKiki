@@ -66,13 +66,41 @@
 
         <!-- TABLEAU DES COMMANDES DU JOUR AVEC PROCESSUS STRICT DE SCAN & LIVRAISON -->
         <div class="cuisine-table-card">
-          <div class="cuisine-table-header">
-            <span style="font-weight: 800; font-size: 0.88rem; color: #721513;">
-              <i class="fa-solid fa-list-check"></i> File des commandes du jour (Distribution Réfectoire)
-            </span>
-            <span style="font-size: 0.75rem; color: #6E5A56;">
-              Règle : l'employé scanne le QR code cantine → Statut passe à « À livrer » → Vous pouvez cliquer sur « Marquer Livré ».
-            </span>
+          <div class="cuisine-table-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+            <div>
+              <span style="font-weight: 800; font-size: 0.88rem; color: #721513; display: block;">
+                <i class="fa-solid fa-list-check"></i> File des commandes du jour (Distribution Réfectoire)
+              </span>
+              <span style="font-size: 0.75rem; color: #6E5A56;">
+                Règle : l'employé scanne le QR code cantine → la commande remonte en tête de liste → cliquez sur « Marquer Livré ».
+              </span>
+            </div>
+            <div style="display: inline-flex; flex-wrap: wrap; gap: 0.4rem; background: #FAF8F4; border: 1.5px solid #EDE7DC; border-radius: 9999px; padding: 0.25rem;">
+              <button type="button" (click)="setFiltreStatut('TOUT')"
+                [style.background]="filtreStatut() === 'TOUT' ? '#721513' : 'transparent'"
+                [style.color]="filtreStatut() === 'TOUT' ? '#FFFFFF' : '#6E5A56'"
+                style="min-height: 0; border: none; border-radius: 9999px; padding: 0.35rem 0.85rem; font-size: 0.76rem; font-weight: 800; cursor: pointer; white-space: nowrap;">
+                Tout ({{ commandesSite().length }})
+              </button>
+              <button type="button" (click)="setFiltreStatut('SCANNE')"
+                [style.background]="filtreStatut() === 'SCANNE' ? '#C05621' : 'transparent'"
+                [style.color]="filtreStatut() === 'SCANNE' ? '#FFFFFF' : '#6E5A56'"
+                style="min-height: 0; border: none; border-radius: 9999px; padding: 0.35rem 0.85rem; font-size: 0.76rem; font-weight: 800; cursor: pointer; white-space: nowrap;">
+                Scannées ({{ commandesScanneesCount() }})
+              </button>
+              <button type="button" (click)="setFiltreStatut('EN_COURS')"
+                [style.background]="filtreStatut() === 'EN_COURS' ? '#D97706' : 'transparent'"
+                [style.color]="filtreStatut() === 'EN_COURS' ? '#FFFFFF' : '#6E5A56'"
+                style="min-height: 0; border: none; border-radius: 9999px; padding: 0.35rem 0.85rem; font-size: 0.76rem; font-weight: 800; cursor: pointer; white-space: nowrap;">
+                En cours ({{ commandesEnAttenteCount() }})
+              </button>
+              <button type="button" (click)="setFiltreStatut('LIVRE')"
+                [style.background]="filtreStatut() === 'LIVRE' ? '#606C38' : 'transparent'"
+                [style.color]="filtreStatut() === 'LIVRE' ? '#FFFFFF' : '#6E5A56'"
+                style="min-height: 0; border: none; border-radius: 9999px; padding: 0.35rem 0.85rem; font-size: 0.76rem; font-weight: 800; cursor: pointer; white-space: nowrap;">
+                Livrées ({{ commandesLivreesCount() }})
+              </button>
+            </div>
           </div>
 
           <div class="cuisine-table-wrap">
@@ -146,21 +174,21 @@
                     </td>
                   </tr>
                 }
-                @if (commandesSite().length === 0) {
+                @if (commandesFiltrees().length === 0) {
                   <tr>
                     <td colspan="6" style="padding: 2.5rem 1rem; text-align: center; color: #6E5A56;">
                       <i class="fa-solid fa-receipt" style="font-size: 1.75rem; color: #C5A880; display: block; margin-bottom: 0.5rem;"></i>
-                      <strong>Aucune commande enregistrée aujourd'hui</strong>
-                      <div style="font-size: 0.8rem; margin-top: 0.25rem;">Les réservations des collaborateurs apparaîtront ici en temps réel.</div>
+                      <strong>Aucune commande pour ce filtre</strong>
+                      <div style="font-size: 0.8rem; margin-top: 0.25rem;">Les réservations correspondantes apparaîtront ici en temps réel.</div>
                     </td>
                   </tr>
                 }
               </tbody>
             </table>
-            @if (commandesSite().length > 0) {
+            @if (commandesFiltrees().length > 0) {
               <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; padding: 0.9rem 1.25rem; border-top: 1px solid #EDE7DC; background: #FAF8F4;">
                 <span style="font-size: 0.78rem; color: #6E5A56; font-weight: 600;">
-                  Page {{ pageCommandes() }} / {{ totalPagesCommandes() }} ({{ commandesSite().length }} commande(s))
+                  Page {{ pageCommandes() }} / {{ totalPagesCommandes() }} ({{ commandesFiltrees().length }} commande(s))
                 </span>
                 <div style="display: flex; align-items: center; gap: 0.35rem;">
                   <button type="button" (click)="allerAPageCommandes(pageCommandes() - 1)" [disabled]="pageCommandes() <= 1"

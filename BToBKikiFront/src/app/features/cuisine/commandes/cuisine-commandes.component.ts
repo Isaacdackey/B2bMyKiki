@@ -35,17 +35,44 @@ export class CuisineCommandesComponent {
     return this.b2b.listeCommandesSite().filter(c => c.entrepriseId === entId);
   });
 
+  filtreStatut = signal<'TOUT' | 'SCANNE' | 'EN_COURS' | 'LIVRE'>('TOUT');
+
+  setFiltreStatut(statut: 'TOUT' | 'SCANNE' | 'EN_COURS' | 'LIVRE') {
+    this.filtreStatut.set(statut);
+    this.pageCommandes.set(1);
+  }
+
+  commandesFiltrees = computed(() => {
+    const filtre = this.filtreStatut();
+    const base = filtre === 'TOUT'
+      ? this.commandesSite()
+      : this.commandesSite().filter(c => c.statut === filtre);
+
+    const priorite = (s?: string) => (s === 'SCANNE' ? 0 : s === 'EN_COURS' ? 1 : 2);
+    return [...base].sort((a, b) => {
+      const pDiff = priorite(a.statut) - priorite(b.statut);
+      if (pDiff !== 0) return pDiff;
+      const dDiff = (b.date || '').localeCompare(a.date || '');
+      if (dDiff !== 0) return dDiff;
+      if (a.statut === 'SCANNE') {
+        const sDiff = (b.scanneAt || '').localeCompare(a.scanneAt || '');
+        if (sDiff !== 0) return sDiff;
+      }
+      return (b.heure || '').localeCompare(a.heure || '');
+    });
+  });
+
   pageCommandes = signal<number>(1);
   readonly pageSizeCommandes = 10;
 
-  totalPagesCommandes = computed(() => Math.max(1, Math.ceil(this.commandesSite().length / this.pageSizeCommandes)));
+  totalPagesCommandes = computed(() => Math.max(1, Math.ceil(this.commandesFiltrees().length / this.pageSizeCommandes)));
 
   pagesArrayCommandes = computed(() => Array.from({ length: this.totalPagesCommandes() }, (_, i) => i + 1));
 
   commandesSitePaginees = computed(() => {
     const page = Math.min(this.pageCommandes(), this.totalPagesCommandes());
     const start = (page - 1) * this.pageSizeCommandes;
-    return this.commandesSite().slice(start, start + this.pageSizeCommandes);
+    return this.commandesFiltrees().slice(start, start + this.pageSizeCommandes);
   });
 
   allerAPageCommandes(p: number) {

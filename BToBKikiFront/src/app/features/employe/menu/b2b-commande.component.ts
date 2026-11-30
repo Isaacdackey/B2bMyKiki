@@ -68,8 +68,21 @@ export class B2bCommandeComponent implements OnInit, OnDestroy {
   validerScanCantine(scannedRaw?: string) {
     const cmdActuelle = this.derniereCommande() || (this.commandeDuJourActif() ? { id: this.commandeDuJourActif()!.id, qrCode: this.commandeDuJourActif()!.qrCode } : null);
     const saisie = (scannedRaw || this.empScanInput() || '').trim();
-    const numCommande = cmdActuelle?.id || saisie || this.b2b.currentEmploye().matricule;
+    const today = new Date().toISOString().slice(0, 10);
+    const emp = this.b2b.currentEmploye();
 
+    if (saisie) {
+      const upper = saisie.toUpperCase();
+      const estQrCantineDuJour = upper.startsWith('KT-CANTINE-') && upper.endsWith(today);
+      const estCodeCommande = !!cmdActuelle?.id && upper === cmdActuelle.id.toUpperCase();
+      const estMatricule = !!emp.matricule && upper === emp.matricule.toUpperCase();
+      if (!estQrCantineDuJour && !estCodeCommande && !estMatricule) {
+        this.b2b.showToast('QR Code invalide ou expiré pour la cantine du jour.', 'error');
+        return;
+      }
+    }
+
+    const numCommande = cmdActuelle?.id || saisie || emp.matricule;
     this.codeScanneEmploye.set(numCommande);
     this.scanCantineValide.set(true);
     this.arreterCameraEmploye();
@@ -80,7 +93,6 @@ export class B2bCommandeComponent implements OnInit, OnDestroy {
     if (saisie && this.b2b.scannerParQrOuCode(saisie)) {
       return;
     }
-    const emp = this.b2b.currentEmploye();
     this.b2b.scannerParQrOuCode(emp.matricule);
   }
 
@@ -901,61 +913,5 @@ export class B2bCommandeComponent implements OnInit, OnDestroy {
     } else {
       this.b2b.reinitialiserSelection();
     }
-  }
-
-  // Algorithme standard de génération de matrice QR Code 25x25 (Version 2)
-  private generateQrMatrix(text: string): boolean[][] {
-    const size = 25;
-    const matrix: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
-    
-    const addFinder = (row: number, col: number) => {
-      for (let r = 0; r < 7; r++) {
-        for (let c = 0; c < 7; c++) {
-          if (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) {
-            matrix[row + r][col + c] = true;
-          }
-        }
-      }
-    };
-
-    addFinder(0, 0);
-    addFinder(0, size - 7);
-    addFinder(size - 7, 0);
-
-    for (let i = 8; i < size - 8; i++) {
-      matrix[6][i] = (i % 2 === 0);
-      matrix[i][6] = (i % 2 === 0);
-    }
-
-    const alignR = 18, alignC = 18;
-    for (let r = -2; r <= 2; r++) {
-      for (let c = -2; c <= 2; c++) {
-        if (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) {
-          matrix[alignR + r][alignC + c] = true;
-        }
-      }
-    }
-
-    let hash = 0;
-    for (let i = 0; i < text.length; i++) {
-      hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0;
-    }
-
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        const inFinder1 = r < 8 && c < 8;
-        const inFinder2 = r < 8 && c >= size - 8;
-        const inFinder3 = r >= size - 8 && c < 8;
-        const inTiming = r === 6 || c === 6;
-        const inAlign = Math.abs(r - alignR) <= 2 && Math.abs(c - alignC) <= 2;
-
-        if (!inFinder1 && !inFinder2 && !inFinder3 && !inTiming && !inAlign) {
-          const bit = (Math.sin(hash + r * 13 + c * 37) * 10000) % 1;
-          matrix[r][c] = Math.abs(bit) > 0.48;
-        }
-      }
-    }
-
-    return matrix;
   }
 }
