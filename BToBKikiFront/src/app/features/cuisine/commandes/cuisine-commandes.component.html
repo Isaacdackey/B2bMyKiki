@@ -139,6 +139,10 @@
                         <span style="background: rgba(192, 86, 33, 0.12); color: #C05621; font-size: 0.74rem; font-weight: 800; padding: 0.32rem 0.78rem; border-radius: 9999px; border: 1px solid rgba(192, 86, 33, 0.3); display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
                           <i class="fa-solid fa-qrcode"></i> Scanné ({{ cmd.scanneAt || '12h20' }})
                         </span>
+                      } @else if (cmd.statut === 'NON_RETIRE') {
+                        <span style="background: rgba(107, 114, 128, 0.12); color: #4B5563; font-size: 0.74rem; font-weight: 800; padding: 0.32rem 0.78rem; border-radius: 9999px; border: 1px solid rgba(107, 114, 128, 0.3); display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
+                          <i class="fa-solid fa-ban"></i> Non retiré
+                        </span>
                       } @else {
                         <span style="background: rgba(114, 21, 19, 0.1); color: #721513; font-size: 0.74rem; font-weight: 800; padding: 0.32rem 0.78rem; border-radius: 9999px; border: 1px solid rgba(114, 21, 19, 0.25); display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap;">
                           <i class="fa-solid fa-hourglass-half"></i> En cours

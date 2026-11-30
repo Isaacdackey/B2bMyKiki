@@ -1,11 +1,13 @@
 package com.kikitraiteur.b2b.client.web;
 
 import com.kikitraiteur.b2b.auth.security.AccessGuard;
+import com.kikitraiteur.b2b.client.web.dto.CreateReclamationRequest;
 import com.kikitraiteur.b2b.commande.data.entity.ReclamationCutOffEntity;
 import com.kikitraiteur.b2b.commande.service.CommandeService;
 import com.kikitraiteur.b2b.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -29,10 +31,18 @@ public class ReclamationController {
 
     @Operation(summary = "Soumettre une réclamation cut-off", description = "Permet à un employé de demander un déblocage exceptionnel après l'heure limite.")
     @PostMapping
-    public ApiResponse<ReclamationCutOffEntity> create(@RequestBody ReclamationCutOffEntity rec) {
-        rec.setEntrepriseId(guard.requireEntrepriseId(rec.getEntrepriseId()));
-        rec.setDebloquePar(null);
-        rec.setDebloqueAt(null);
+    public ApiResponse<ReclamationCutOffEntity> create(@Valid @RequestBody CreateReclamationRequest req) {
+        ReclamationCutOffEntity rec = ReclamationCutOffEntity.builder()
+                .entrepriseId(guard.requireEntrepriseId(req.getEntrepriseId()))
+                .siteId(req.getSiteId())
+                .employeId(req.getEmployeId())
+                .employeNom(req.getEmployeNom())
+                .matricule(req.getMatricule())
+                .departement(req.getDepartement())
+                .date(req.getDate())
+                .heureDemande(req.getHeureDemande())
+                .motif(req.getMotif())
+                .build();
         return ApiResponse.ok("Réclamation transmise", commandeService.createReclamation(rec));
     }
 
@@ -41,7 +51,6 @@ public class ReclamationController {
     @PatchMapping("/{id}/debloquer")
     public ApiResponse<ReclamationCutOffEntity> debloquer(@PathVariable String id) {
         guard.assertEntreprise(commandeService.findReclamationById(id).getEntrepriseId());
-        // Le responsable est toujours l'utilisateur authentifié, jamais une valeur fournie par le client.
         String responsable = guard.currentUser().getNomComplet();
         return ApiResponse.ok("Employé débloqué pour aujourd'hui", commandeService.debloquerReclamation(id, responsable));
     }

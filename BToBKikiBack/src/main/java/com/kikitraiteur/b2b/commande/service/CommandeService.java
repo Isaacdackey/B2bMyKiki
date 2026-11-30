@@ -12,6 +12,7 @@ import com.kikitraiteur.b2b.shared.exceptions.BusinessException;
 import com.kikitraiteur.b2b.shared.exceptions.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -243,5 +244,21 @@ public class CommandeService {
         rec.setDebloquePar(responsable != null ? responsable : "Responsable Site Kiki");
         rec.setDebloqueAt(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
         return reclamationRepository.save(rec);
+    }
+
+    /** Clôture les commandes antérieures à {@code avantDate} restées non retirées (EN_COURS ou SCANNE). */
+    @Transactional
+    public int cloturerCommandesNonRetirees(LocalDate avantDate) {
+        String limiteIso = avantDate.toString();
+        List<CommandeSiteEntity> aCloturer = commandeRepository.findAll().stream()
+                .filter(c -> c.getDate() != null && c.getDate().compareTo(limiteIso) < 0)
+                .filter(c -> "EN_COURS".equalsIgnoreCase(c.getStatut()) || "SCANNE".equalsIgnoreCase(c.getStatut()))
+                .toList();
+        if (aCloturer.isEmpty()) {
+            return 0;
+        }
+        aCloturer.forEach(c -> c.setStatut("NON_RETIRE"));
+        commandeRepository.saveAll(aCloturer);
+        return aCloturer.size();
     }
 }

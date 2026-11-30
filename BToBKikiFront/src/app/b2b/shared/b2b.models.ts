@@ -145,7 +145,7 @@ export interface LignePanierAutonome {
   quantite: number;
 }
 
-export type StatutCommandeSite = 'EN_COURS' | 'SCANNE' | 'LIVRE';
+export type StatutCommandeSite = 'EN_COURS' | 'SCANNE' | 'LIVRE' | 'NON_RETIRE';
 
 export interface CommandeEntrepriseSite {
   id: string;

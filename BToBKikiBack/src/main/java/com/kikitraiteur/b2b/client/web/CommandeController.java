@@ -2,11 +2,13 @@ package com.kikitraiteur.b2b.client.web;
 
 import com.kikitraiteur.b2b.auth.entity.UserEntity;
 import com.kikitraiteur.b2b.auth.security.AccessGuard;
+import com.kikitraiteur.b2b.client.web.dto.CreateCommandeRequest;
 import com.kikitraiteur.b2b.commande.data.entity.CommandeSiteEntity;
 import com.kikitraiteur.b2b.commande.service.CommandeService;
 import com.kikitraiteur.b2b.shared.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,12 +35,25 @@ public class CommandeController {
 
     @Operation(summary = "Créer ou mettre à jour une commande", description = "Enregistre une commande dans l'entreprise de l'utilisateur (valide le cut-off et les catégories autorisées côté serveur).")
     @PostMapping
-    public ApiResponse<CommandeSiteEntity> create(@RequestBody CommandeSiteEntity cmd) {
-        cmd.setEntrepriseId(guard.requireEntrepriseId(cmd.getEntrepriseId()));
-        // Le statut et les horodatages de retrait ne sont jamais fixés par le client.
-        cmd.setStatut(null);
-        cmd.setScanneAt(null);
-        cmd.setLivreAt(null);
+    public ApiResponse<CommandeSiteEntity> create(@Valid @RequestBody CreateCommandeRequest req) {
+        CommandeSiteEntity cmd = CommandeSiteEntity.builder()
+                .codeCommande(req.getCodeCommande())
+                .entrepriseId(guard.requireEntrepriseId(req.getEntrepriseId()))
+                .entrepriseNom(req.getEntrepriseNom())
+                .siteId(req.getSiteId())
+                .siteNom(req.getSiteNom())
+                .matricule(req.getMatricule())
+                .employeNom(req.getEmployeNom())
+                .categorie(req.getCategorie())
+                .platNom(req.getPlatNom())
+                .date(req.getDate())
+                .heure(req.getHeure())
+                .montantTotal(req.getMontantTotal())
+                .partEntreprise(req.getPartEntreprise())
+                .partEmploye(req.getPartEmploye())
+                .tauxSubventionApplique(req.getTauxSubventionApplique())
+                .qrCode(req.getQrCode())
+                .build();
         return ApiResponse.ok("Commande enregistrée", commandeService.createCommande(cmd));
     }
 

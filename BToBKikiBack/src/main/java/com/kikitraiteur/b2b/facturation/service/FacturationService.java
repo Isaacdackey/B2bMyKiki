@@ -6,11 +6,15 @@ import com.kikitraiteur.b2b.facturation.data.entity.FacturationJournaliereEntity
 import com.kikitraiteur.b2b.facturation.data.repository.FacturationJournaliereRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -98,5 +102,58 @@ public class FacturationService {
         return allEnt
                 ? commandeRepository.findAll().stream().filter(c -> date.equals(c.getDate())).toList()
                 : commandeRepository.findByEntrepriseIdAndDate(entrepriseId, date);
+    }
+
+    /**
+     * Consolide et persiste en base la facturation journalière pour une date donnée (appelé chaque soir par le job planifié).
+     */
+    @Transactional
+    public int consoliderFacturationDuJour(LocalDate date) {
+        String dateIso = date.toString();
+        String dateAffichee = date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH));
+
+        Map<String, List<CommandeSiteEntity>> parEntreprise = new LinkedHashMap<>();
+        for (CommandeSiteEntity c : commandeRepository.findAll()) {
+            if (dateIso.equals(c.getDate()) && c.getEntrepriseId() != null && !c.getEntrepriseId().isBlank()) {
+                parEntreprise.computeIfAbsent(c.getEntrepriseId(), k -> new ArrayList<>()).add(c);
+            }
+        }
+
+        int count = 0;
+        for (Map.Entry<String, List<CommandeSiteEntity>> entry : parEntreprise.entrySet()) {
+            String entId = entry.getKey();
+            List<CommandeSiteEntity> cmds = entry.getValue();
+            int nbLivres = (int) cmds.stream().filter(c -> "LIVRE".equalsIgnoreCase(c.getStatut())).count();
+            int nbTotal = cmds.size();
+            int montantTotal = cmds.stream().mapToInt(c -> c.getMontantTotal() != null ? c.getMontantTotal() : 0).sum();
+            int partEnt = cmds.stream().mapToInt(c -> c.getPartEntreprise() != null ? c.getPartEntreprise() : 0).sum();
+            int partEmp = cmds.stream().mapToInt(c -> c.getPartEmploye() != null ? c.getPartEmploye() : 0).sum();
+
+            FacturationJournaliereEntity existing = facturationRepository.findByEntrepriseIdOrderByDateDesc(entId).stream()
+                    .filter(f -> dateIso.equals(f.getDate()))
+                    .findFirst()
+                    .orElse(null);
+
+            String statut = (existing != null && "FACTURE".equalsIgnoreCase(existing.getStatut()))
+                    ? existing.getStatut()
+                    : (nbTotal > 0 ? "VALIDE" : "EN_COURS");
+
+            FacturationJournaliereEntity entity = FacturationJournaliereEntity.builder()
+                    .id(existing != null ? existing.getId() : "fact-" + entId + "-" + dateIso)
+                    .entrepriseId(entId)
+                    .date(dateIso)
+                    .dateAffichee(existing != null && existing.getDateAffichee() != null ? existing.getDateAffichee() : dateAffichee)
+                    .nbPlatsLivres(nbLivres > 0 ? nbLivres : nbTotal)
+                    .nbPresents(nbTotal)
+                    .montantTotal(montantTotal)
+                    .montantPartEntreprise(partEnt)
+                    .montantPartEmploye(partEmp)
+                    .statut(statut)
+                    .build();
+
+            facturationRepository.save(entity);
+            count++;
+        }
+        return count;
     }
 }

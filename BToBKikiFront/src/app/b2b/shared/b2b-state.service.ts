@@ -687,23 +687,32 @@ export class B2bStateService {
       error: () => {}
     });
 
-    this.api.getFacturation('ALL').subscribe({
-      next: (res) => {
-        if (res.success && Array.isArray(res.data)) {
-          this.lignesFacturationEntreprise.set(res.data);
-        }
-      },
-      error: () => {}
-    });
+    const role = this.currentSession().role;
+    const isManager = role === 'SUPER_ADMIN' || role === 'RESPONSABLE_ENTREPRISE' || role === 'RESPONSABLE_SITE_KIKI';
+    const sessionEntId = this.currentSession().entrepriseId || this.currentEntreprise()?.id;
 
-    this.api.getInvitations('ALL').subscribe({
-      next: (res) => {
-        if (res.success && Array.isArray(res.data)) {
-          this.listeInvitationsAdmins.set(res.data);
-        }
-      },
-      error: () => {}
-    });
+    if (isManager) {
+      this.api.getFacturation('ALL').subscribe({
+        next: (res) => {
+          if (res.success && Array.isArray(res.data)) {
+            this.lignesFacturationEntreprise.set(res.data);
+          }
+        },
+        error: () => {}
+      });
+    }
+
+    if (role === 'SUPER_ADMIN' || (isManager && sessionEntId)) {
+      const invTarget = role === 'SUPER_ADMIN' ? 'ALL' : sessionEntId;
+      this.api.getInvitations(invTarget).subscribe({
+        next: (res) => {
+          if (res.success && Array.isArray(res.data)) {
+            this.listeInvitationsAdmins.set(res.data);
+          }
+        },
+        error: () => {}
+      });
+    }
 
     this.api.getPrestations().subscribe({
       next: (res) => {
