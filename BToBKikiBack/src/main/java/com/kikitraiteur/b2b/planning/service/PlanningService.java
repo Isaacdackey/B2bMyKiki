@@ -186,7 +186,16 @@ public class PlanningService {
     }
 
     public void deleteLigne(String ligneId) {
-        ligneRepository.deleteById(ligneId);
+        ligneRepository.findById(ligneId).ifPresent(ligne -> {
+            MenuPlanifieJourEntity menu = ligne.getMenuPlanifie();
+            if (menu != null) {
+                menu.getLignes().removeIf(l -> ligneId.equals(l.getId()));
+                recalculerConformite(menu);
+                menuRepository.save(menu);
+            } else {
+                ligneRepository.deleteById(ligneId);
+            }
+        });
     }
 
     private void recalculerConformite(MenuPlanifieJourEntity menu) {

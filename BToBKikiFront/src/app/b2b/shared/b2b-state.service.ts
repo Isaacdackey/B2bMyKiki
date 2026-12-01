@@ -683,8 +683,11 @@ export class B2bStateService {
             }))
           );
         }
+        this.planningLoaded.set(true);
       },
-      error: () => {}
+      error: () => {
+        this.planningLoaded.set(true);
+      }
     });
 
     const role = this.currentSession().role;
@@ -792,6 +795,8 @@ export class B2bStateService {
 
   // Panier libre pour le salarié autonome / prestataire
   panierAutonome = signal<LignePanierAutonome[]>([]);
+
+  planningLoaded = signal<boolean>(false);
 
   // Liste des entreprises clientes conventionnées (1 Site = 1 Entreprise)
   listeEntreprises = signal<EntrepriseB2B[]>([]);

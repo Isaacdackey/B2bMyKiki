@@ -134,6 +134,19 @@
 
             <!-- Grille des mets prévus pour ce jour dans la vue Semaine -->
             @if (!menuModeleGlobalJourActif() || menuModeleGlobalJourActif()!.lignes.length === 0) {
+              @if (!b2b.planningLoaded()) {
+                <div style="background: #FAF8F4; border: 1.5px dashed #E2D5BE; border-radius: 14px; padding: 2.5rem 1.5rem; text-align: center;">
+                  <div style="font-size: 2rem; color: #721513; margin-bottom: 0.65rem;">
+                    <i class="fa-solid fa-spinner fa-spin"></i>
+                  </div>
+                  <h4 style="margin: 0 0 0.25rem; font-size: 1.05rem; color: #721513; font-weight: 800;">
+                    Chargement du programme...
+                  </h4>
+                  <p style="margin: 0; font-size: 0.82rem; color: #6E5A56;">
+                    Synchronisation avec le serveur en cours.
+                  </p>
+                </div>
+              } @else {
               <div style="background: #FAF8F4; border: 1.5px dashed #E2D5BE; border-radius: 14px; padding: 2.5rem 1.5rem; text-align: center;">
                 <div style="font-size: 2rem; color: #C5A880; margin-bottom: 0.5rem;">
                   <i class="fa-solid fa-utensils"></i>
@@ -152,6 +165,7 @@
                   <i class="fa-solid fa-plus"></i> Choisir un Plat Chaud dans le Catalogue
                 </button>
               </div>
+              }
             } @else {
               <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem;">
                 @for (ligne of menuModeleGlobalJourActif()!.lignes; track ligne.id) {
