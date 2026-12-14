@@ -597,3 +597,14 @@
   box-shadow: 0 2px 8px rgba(114, 21, 19, 0.25);
 }
 
+
+/* Stepper quantité : chiffre centré (sans flèches natives) */
+.rh-stepper-input::-webkit-outer-spin-button,
+.rh-stepper-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.rh-stepper-input {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}

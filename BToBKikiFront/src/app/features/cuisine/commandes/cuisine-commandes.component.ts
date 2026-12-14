@@ -119,7 +119,16 @@ export class CuisineCommandesComponent {
     const siteIds = new Set((this.entreprise().sites || []).map(s => s.id));
     const all = this.b2b.listeEmployes().filter(e => e.actif);
     const byEnt = all.filter(e => siteIds.has(e.siteId) || (e as any).entrepriseId === entId || e.siteId === entId);
-    const list = byEnt.length > 0 ? byEnt : all;
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const matriculesDejaCommandes = new Set(
+      this.b2b.listeCommandesSite()
+        .filter(c => c.date === todayIso)
+        .map(c => (c.matricule || '').trim().toLowerCase())
+    );
+    const list = (byEnt.length > 0 ? byEnt : all).filter(e => {
+      if ((e.tauxSubvention ?? 0) <= 0) return true;
+      return !matriculesDejaCommandes.has((e.matricule || '').trim().toLowerCase());
+    });
     if (!q) return list;
     return list.filter(e =>
       `${e.prenom} ${e.nom}`.toLowerCase().includes(q) ||

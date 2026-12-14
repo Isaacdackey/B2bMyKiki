@@ -827,7 +827,8 @@ export class B2bCommandeComponent implements OnInit, OnDestroy {
   }
 
   validerCommande() {
-    if (this.aDejaCommandeJour(this.jourSelectionne())) {
+    const estSubventionne = this.b2b.modeProfil() === 'SUBVENTIONNE' && (this.b2b.currentEmploye().tauxSubvention ?? 0) > 0;
+    if (estSubventionne && this.aDejaCommandeJour(this.jourSelectionne())) {
       this.b2b.showToast('Vous avez déjà passé votre commande pour ce jour.', 'error');
       return;
     }

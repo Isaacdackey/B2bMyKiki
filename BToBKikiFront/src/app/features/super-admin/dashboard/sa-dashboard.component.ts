@@ -524,7 +524,7 @@ export class SaDashboardComponent {
     return this.b2b.listeEntreprises().reduce((acc, e) => acc + (e.sites ? e.sites.length : 0), 0);
   });
 
-  totalPlatsCatalogue = computed(() => this.b2b.catalogueJour().length);
+  totalPlatsCatalogue = computed(() => this.b2b.catalogueJour().filter(p => !p.isArchive).length);
 
   totalVolumeMensuelPrevu = computed(() => {
     return this.b2b.listeEntreprises().reduce((acc, e) => acc + (e.budgetMensuelAlloue || 0), 0);
